@@ -1,6 +1,6 @@
 # Project Glossary — Domain Terms
 
-Last updated: 2026-04-08
+Last updated: 2026-04-09
 
 | Term | Definition | Context |
 |---|---|---|
@@ -33,4 +33,6 @@ Last updated: 2026-04-08
 | Codex | Optional GPT-5.4 reviewer from the openai-codex plugin. Provides an independent second opinion from a different model family. Runs as a background process. | `commands/review.md` Step 7 |
 | Opus | The Claude model used by all 5 agents (code-reviewer, simplify, security-auditor, git-history-reviewer, review-verifier). Specified in agent frontmatter as `model: opus`. | `agents/*.md` |
 | pre-existing | A finding classification for issues that exist in the codebase but were not introduced by the current PR. Reported in a separate section; do not block merge. | `agents/review-verifier.md` |
+| respond mode | A mode (`--respond`) that automates the developer side of the review cycle. Reads the existing review, classifies each finding as fixed/disputed/acknowledged based on local commits, runs a self-check on the fix diff, and posts a structured response. | `commands/review.md` Respond Flow |
+| platform detection | Auto-detection of GitHub vs GitLab from the git remote URL. Sets the CLI tool (`gh` or `glab`) and domain. Can be overridden with `AIR_PLATFORM` env var for self-hosted GitLab. | `commands/review.md` Platform Detection |
 | dispute rate | The ratio of disputed findings to total findings for a given agent+category combination. Used to compute per-agent confidence thresholds in SEVERITY-CALIBRATION.md. | `commands/learn.md` Step 4.5 |

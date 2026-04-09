@@ -1,12 +1,12 @@
 # Project Profile — air
 
-Last updated: 2026-04-08
+Last updated: 2026-04-09
 
 ## Overview
 
 **air** is a Claude Code plugin for automated PR code review. It is not a compiled application. There is no build system, no test suite, no dependencies to install. The entire codebase is markdown files and JSON metadata.
 
-- **Version:** 1.0.0
+- **Version:** 1.1.0
 - **Author:** Dmytro Vorobiov
 - **Install:** `/plugin marketplace add VorobiovD/air` then `/plugin install air@air`
 - **Commands:** `/air:review` (13-step review pipeline), `/air:learn` (wiki cleanup/regeneration)
@@ -48,8 +48,9 @@ air/
     │   ├── git-history-reviewer.md     # Blame, churn, previous PR feedback
     │   └── review-verifier.md          # Post-review verification and filtering
     └── commands/                       # CLI command orchestration
-        ├── review.md                # Main pipeline (~833 lines, 13 steps)
-        └── learn.md                    # Wiki maintenance (~244 lines)
+        ├── review.md                   # Main pipeline (~1211 lines, 13 steps)
+        ├── learn.md                    # Wiki maintenance (~270 lines)
+        └── platform-gitlab.md          # GitLab CLI/API/field mappings (reference)
 ```
 
 ## Services / Components
