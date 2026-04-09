@@ -9,11 +9,13 @@
 - **Platform-neutral wording**: After GitLab support, avoid "GitHub" in instructions that apply to both platforms. Use "PR/MR", "posts online" not "posts to GitHub".
 - **Guard placement matters**: Instructions that apply across multiple conditional paths must be placed BEFORE the first conditional, not inside one path with "applies to all" prose.
 - **Orchestrator must not fix code during review**: The review pipeline (Steps 7-12) must report findings, not repair them. Fixing code and posting "0 findings" defeats the review cycle.
+- **Two-phase API loops must avoid redundant fetches**: When Phase 1 identifies a subset and Phase 2 fetches details for that subset, Phase 2 should not re-call the same endpoint Phase 1 already called. Cache Phase 1 results or combine phases.
+- **Aspirational comments must match implementation**: If a comment says "can reconcile" or "helps validate," the corresponding logic must actually exist. Aspirational capability descriptions mislead maintainers.
 
 ## Author Patterns
 
 ### VorobiovD
-- Tends to add new flags/modes that reuse existing flows — check flow routing is unambiguous
-- Documentation may reference line counts that become stale within the same commit
-- PR descriptions sometimes reference fixes from prior commits already on main
-- GitLab inline comments may use flags that don't exist on glab CLI (--jq, --json on repo view) — cross-check with platform-gitlab.md
+- **Flow routing gaps** (3x: #1, #8, #11 | last 0 PRs: 0 clean): Adds new features that route through existing flows but misses updating all guards — untrusted input lists, agent instructions, conditional paths
+- **Stale documentation references** (2x: #1, #11 | last 0 PRs: 0 clean): Line counts, step numbers, and field descriptions in docs become stale within the same commit that changes the implementation
+- **Aspirational comments** (1x: #11 | new): Describes capability ("can reconcile") without implementing the logic. Comments imply functionality that does not exist.
+- **Self-review author mismatch** (1x: #11 | new): Uses `git config user.name` (display name) where `author.login` (GitHub username) is needed for consistency with PR review mode
