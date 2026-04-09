@@ -8,7 +8,7 @@ Last updated: 2026-04-08
 
 - **Version:** 1.0.0
 - **Author:** Dmytro Vorobiov
-- **Install:** `/install VorobiovD/air`
+- **Install:** `/plugin marketplace add VorobiovD/air` then `/plugin install air`
 - **Commands:** `/air:review-pr` (13-step review pipeline), `/air:learn` (wiki cleanup/regeneration)
 
 ## Languages
@@ -70,11 +70,11 @@ None. There is no test suite. Testing is manual: run `/air:review-pr <pr-number>
 
 ## CI/CD Setup
 
-None. No `.github/workflows/`, no `Makefile`, no `Dockerfile`, no `buildspec.yml`. The plugin is distributed via the Claude Code marketplace (`/install VorobiovD/air`). Updates are automatic.
+None. No `.github/workflows/`, no `Makefile`, no `Dockerfile`, no `buildspec.yml`. The plugin is distributed via the Claude Code marketplace (`/plugin marketplace add VorobiovD/air` then `/plugin install air`). Updates are automatic.
 
 ## Deploy Mechanism
 
-Push to `main` branch on GitHub. Users install via `/install VorobiovD/air` and receive updates automatically through the Claude Code plugin system.
+Push to `main` branch on GitHub. Users install via `/plugin marketplace add VorobiovD/air` then `/plugin install air` and receive updates automatically through the Claude Code plugin system.
 
 ## Manifest Files
 
