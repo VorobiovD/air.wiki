@@ -15,7 +15,7 @@
 ## Author Patterns
 
 ### VorobiovD
-- **Flow routing gaps** (3x: #1, #8, #11 | last 0 PRs: 0 clean): Adds new features that route through existing flows but misses updating all guards — untrusted input lists, agent instructions, conditional paths
-- **Stale documentation references** (2x: #1, #11 | last 0 PRs: 0 clean): Line counts, step numbers, and field descriptions in docs become stale within the same commit that changes the implementation
-- **Aspirational comments** (1x: #11 | new): Describes capability ("can reconcile") without implementing the logic. Comments imply functionality that does not exist.
-- **Self-review author mismatch** (1x: #11 | new): Uses `git config user.name` (display name) where `author.login` (GitHub username) is needed for consistency with PR review mode
+- **Flow routing gaps** (4x: #1, #8, #11, #12 | last 0 PRs: 0 clean): Adds new features that route through existing flows but misses updating all guards — Agent 3 summary not updated when checklist expanded, fallback count not updated in same file
+- **Stale documentation references** (3x: #1, #11, #12 | last 0 PRs: 0 clean): Counts, descriptions, and scope summaries in docs become stale within the same commit that changes the implementation — "28-item" not updated to 31, README simplify description not updated after restructure
+- **Aspirational comments** (1x: #11 | last 1 PRs: 1 clean): Describes capability without implementing the logic
+- **Self-review author mismatch** (1x: #11 | last 1 PRs: 1 clean): Uses git config user.name where author.login is needed
