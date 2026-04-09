@@ -9,7 +9,7 @@ Last updated: 2026-04-08
 - **Version:** 1.0.0
 - **Author:** Dmytro Vorobiov
 - **Install:** `/plugin marketplace add VorobiovD/air` then `/plugin install air@air`
-- **Commands:** `/air:review-pr` (13-step review pipeline), `/air:learn` (wiki cleanup/regeneration)
+- **Commands:** `/air:review` (13-step review pipeline), `/air:learn` (wiki cleanup/regeneration)
 
 ## Languages
 
@@ -17,7 +17,7 @@ Last updated: 2026-04-08
 |---|---|---|
 | Markdown | Agent prompts, command orchestration, documentation | `agents/*.md`, `commands/*.md`, `README.md`, `CLAUDE.md` |
 | JSON | Plugin metadata, marketplace definition | `plugin.json`, `marketplace.json` |
-| Bash (embedded) | Shell commands embedded in markdown prompts | `commands/review-pr.md`, `commands/learn.md` |
+| Bash (embedded) | Shell commands embedded in markdown prompts | `commands/review.md`, `commands/learn.md` |
 
 No Go, Python, TypeScript, Terraform, SAM, Docker, or compiled code.
 
@@ -48,7 +48,7 @@ air/
     │   ├── git-history-reviewer.md     # Blame, churn, previous PR feedback
     │   └── review-verifier.md          # Post-review verification and filtering
     └── commands/                       # CLI command orchestration
-        ├── review-pr.md                # Main pipeline (~833 lines, 13 steps)
+        ├── review.md                # Main pipeline (~833 lines, 13 steps)
         └── learn.md                    # Wiki maintenance (~244 lines)
 ```
 
@@ -56,7 +56,7 @@ air/
 
 | Component | File | Role |
 |---|---|---|
-| Orchestrator | `commands/review-pr.md` | 13-step pipeline: parse, fetch, review, verify, post, learn |
+| Orchestrator | `commands/review.md` | 13-step pipeline: parse, fetch, review, verify, post, learn |
 | Code Reviewer | `agents/code-reviewer.md` | Bugs, error handling, design, comment rot |
 | Security Auditor | `agents/security-auditor.md` | 28-item security checklist (sensitive data, injection, auth, etc.) |
 | Simplify | `agents/simplify.md` | Duplication, dead code, complexity (read-only) |
@@ -66,7 +66,7 @@ air/
 
 ## Test Locations
 
-None. There is no test suite. Testing is manual: run `/air:review-pr <pr-number>` on a repo with PRs or use `--dry-run`.
+None. There is no test suite. Testing is manual: run `/air:review <pr-number>` on a repo with PRs or use `--dry-run`.
 
 ## CI/CD Setup
 
