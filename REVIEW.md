@@ -14,6 +14,6 @@
 - Documentation may reference line counts that become stale within the same commit
 - PR descriptions sometimes reference fixes from prior commits already on main
 
-## HIPAA Quick Reference
+## Compliance Reference
 
-Not applicable — this is a review tool plugin, not a healthcare application.
+Not applicable — this is a review tool plugin, not a data-processing application.

@@ -58,7 +58,7 @@ air/
 |---|---|---|
 | Orchestrator | `commands/review-pr.md` | 13-step pipeline: parse, fetch, review, verify, post, learn |
 | Code Reviewer | `agents/code-reviewer.md` | Bugs, error handling, design, comment rot |
-| Security Auditor | `agents/security-auditor.md` | 28-item HIPAA/security checklist |
+| Security Auditor | `agents/security-auditor.md` | 28-item security checklist (sensitive data, injection, auth, etc.) |
 | Simplify | `agents/simplify.md` | Duplication, dead code, complexity (read-only) |
 | Git History Reviewer | `agents/git-history-reviewer.md` | Blame analysis, churn, recurring issues |
 | Review Verifier | `agents/review-verifier.md` | False positive filter, confidence scoring |
@@ -139,7 +139,7 @@ From the 28-item security checklist in `agents/security-auditor.md`:
 
 | # | Check | Reason |
 |---|---|---|
-| 1-6 | PHI / HIPAA (all 6) | No patient data handling. This is a review tool, not a healthcare application. The security-auditor agent checks for PHI in *reviewed* code, but air itself does not process PHI. |
+| 1-6 | Sensitive data / compliance (all 6) | No regulated or personal data handling. This is a review tool plugin, not a data-processing application. The security-auditor agent checks for sensitive data in *reviewed* code, but air itself does not process PII/PHI. |
 | 7 | SQL injection | No database. No SQL queries anywhere. |
 | 10 | Path traversal | No user-controlled file path interpolation beyond `/tmp/` temp files with predictable names. |
 | 11 | API key validation | No endpoints. Not a web service. |
