@@ -1,12 +1,12 @@
 # Project Profile — air
 
-Last updated: 2026-04-09
+Last updated: 2026-04-11
 
 ## Overview
 
 **air** is a Claude Code plugin for automated PR code review. It is not a compiled application. There is no build system, no test suite, no dependencies to install. The entire codebase is markdown files and JSON metadata.
 
-- **Version:** 1.1.0
+- **Version:** 1.2.0
 - **Author:** Dmytro Vorobiov
 - **Install:** `/plugin marketplace add VorobiovD/air` then `/plugin install air@air`
 - **Commands:** `/air:review` (13-step review pipeline), `/air:learn` (wiki cleanup/regeneration)
@@ -34,7 +34,16 @@ No Go, Python, TypeScript, Terraform, SAM, Docker, or compiled code.
 air/
 ├── CLAUDE.md                           # Project conventions and architecture
 ├── README.md                           # User-facing documentation
+├── CHANGELOG.md                        # Version history
+├── CONTRIBUTING.md                     # Contribution guidelines
+├── SECURITY.md                         # Security policy
 ├── LICENSE
+├── .gitignore
+├── .github/
+│   ├── PULL_REQUEST_TEMPLATE.md        # PR template
+│   └── ISSUE_TEMPLATE/
+│       ├── bug_report.md               # Bug report template
+│       └── feature_request.md          # Feature request template
 ├── .claude-plugin/
 │   └── marketplace.json                # Marketplace distribution
 └── plugins/air/
@@ -43,13 +52,13 @@ air/
     ├── README.md                       # Duplicates root README
     ├── agents/                         # 5 review agent definitions
     │   ├── code-reviewer.md            # Bugs, logic, design, comment compliance
-    │   ├── security-auditor.md         # 28-item security checklist
-    │   ├── simplify.md                 # Duplication, dead code, complexity
+    │   ├── security-auditor.md         # 31-item security checklist
+    │   ├── simplify.md                 # Code Reuse, Code Quality, Efficiency (3 dimensions)
     │   ├── git-history-reviewer.md     # Blame, churn, previous PR feedback
     │   └── review-verifier.md          # Post-review verification and filtering
     └── commands/                       # CLI command orchestration
-        ├── review.md                   # Main pipeline (~1211 lines, 13 steps)
-        ├── learn.md                    # Wiki maintenance (~270 lines)
+        ├── review.md                   # Main pipeline (~1276 lines, 13 steps)
+        ├── learn.md                    # Wiki maintenance (~324 lines)
         └── platform-gitlab.md          # GitLab CLI/API/field mappings (reference)
 ```
 
@@ -59,8 +68,8 @@ air/
 |---|---|---|
 | Orchestrator | `commands/review.md` | 13-step pipeline: parse, fetch, review, verify, post, learn |
 | Code Reviewer | `agents/code-reviewer.md` | Bugs, error handling, design, comment rot |
-| Security Auditor | `agents/security-auditor.md` | 28-item security checklist (sensitive data, injection, auth, etc.) |
-| Simplify | `agents/simplify.md` | Duplication, dead code, complexity (read-only) |
+| Security Auditor | `agents/security-auditor.md` | 31-item security checklist (sensitive data, injection, auth, resource exhaustion, etc.) |
+| Simplify | `agents/simplify.md` | Code Reuse, Code Quality, Efficiency — 3 dimensions, 16 items (read-only) |
 | Git History Reviewer | `agents/git-history-reviewer.md` | Blame analysis, churn, recurring issues |
 | Review Verifier | `agents/review-verifier.md` | False positive filter, confidence scoring |
 | Learn | `commands/learn.md` | Wiki cleanup, history regeneration, calibration |
@@ -80,6 +89,8 @@ Push to `main` branch on GitHub. Users install via `/plugin marketplace add Voro
 ## Manifest Files
 
 None of these exist: `go.mod`, `package.json`, `requirements.txt`, `composer.json`, `Makefile`, `Dockerfile`, `*.tf`, `template.yaml`, `samconfig.toml`, `buildspec.yml`, `.github/workflows/`.
+
+Present: `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/bug_report.md`, `.github/ISSUE_TEMPLATE/feature_request.md`.
 
 ---
 
@@ -120,7 +131,7 @@ File-pattern-specific checks for review agents:
 
 ## Applicable Security Checks
 
-From the 28-item security checklist in `agents/security-auditor.md`:
+From the 31-item security checklist in `agents/security-auditor.md`:
 
 ### Applicable Checks
 
@@ -152,3 +163,4 @@ From the 28-item security checklist in `agents/security-auditor.md`:
 | 19 | CORS | No web server. |
 | 22 | External API data exposure | API calls go through `gh` CLI to GitHub only. Codex integration is optional and external. The plugin does not send data to arbitrary third parties. |
 | 24-28 | Silent failures (all 5) | No compiled code with try/catch or error returns. Bash commands use `2>/dev/null` and `|| true` by design for graceful degradation. |
+| 29-31 | Resource exhaustion (all 3) | No long-running processes, event listeners, connection pools, or unbounded data structures. This is a prompt-driven CLI plugin, not a server. |

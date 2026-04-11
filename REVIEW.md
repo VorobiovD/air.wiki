@@ -2,15 +2,13 @@
 
 ## Common Findings
 
-- **Missing argument-hint updates**: When adding new flags to commands, the YAML frontmatter argument-hint must be updated alongside the flag definition. Also update README.md usage section.
+- **Documentation and metadata sync**: When adding flags, changing agents, or restructuring code, update all references in lockstep — YAML argument-hints, README usage sections, CLAUDE.md descriptions, line counts, step numbers, and flag lists. Also update `plugins/air/README.md` which mirrors root README.
 - **Ambiguous flow routing in markdown orchestration**: When a new mode reuses an existing flow, instructions must explicitly state which steps to skip to avoid overwriting state from earlier steps.
-- **Unguarded flag combinations**: New flags that route through existing flows should guard against incompatible flag combinations.
-- **Documentation accuracy**: Line counts, step numbers, and flag lists in CLAUDE.md and README.md must be updated when the implementation changes.
-- **Platform-neutral wording**: After GitLab support, avoid "GitHub" in instructions that apply to both platforms. Use "PR/MR", "posts online" not "posts to GitHub".
+- **Unguarded flag combinations**: New flags that route through existing flows should guard against incompatible flag combinations (e.g., `--full --fix`).
+- **Platform-neutral wording**: After GitLab support, avoid "GitHub" in instructions that apply to both platforms. Use "PR/MR", "posts online" not "posts to GitHub". Field names: `author.login` (GitHub) / `author.username` (GitLab).
 - **Guard placement matters**: Instructions that apply across multiple conditional paths must be placed BEFORE the first conditional, not inside one path with "applies to all" prose.
 - **Orchestrator must not fix code during review**: The review pipeline (Steps 7-12) must report findings, not repair them. Fixing code and posting "0 findings" defeats the review cycle.
 - **Two-phase API loops must avoid redundant fetches**: When Phase 1 identifies a subset and Phase 2 fetches details for that subset, Phase 2 should not re-call the same endpoint Phase 1 already called. Cache Phase 1 results or combine phases.
-- **Aspirational comments must match implementation**: If a comment says "can reconcile" or "helps validate," the corresponding logic must actually exist. Aspirational capability descriptions mislead maintainers.
 
 ## Author Patterns
 
