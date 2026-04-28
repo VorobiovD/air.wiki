@@ -85,7 +85,7 @@ air/
     │   ├── git-history-reviewer.md        # Blame, churn, previous PR feedback (model: sonnet)
     │   └── review-verifier.md             # False positive filter, confidence scoring, 6 verdicts (model: opus)
     ├── commands/                          # CLI orchestration
-    │   ├── review.md                      # Main 13-step pipeline (~947 lines)
+    │   ├── review.md                      # Main 13-step pipeline (~1015 lines)
     │   ├── review-self.md                 # Self-review flow (--self / --full / --fix), extracted in v1.4
     │   ├── review-respond.md              # Respond flow (--respond), extracted in v1.4
     │   ├── learn.md                       # Wiki maintenance + KAIROS history (~449 lines)

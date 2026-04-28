@@ -45,10 +45,8 @@
 
 ### `.github/workflows/` (CI)
 
-- **Reusable workflow input typing**: `workflow_dispatch` inputs come through as strings; reusable callers passing them to typed `workflow_call` inputs must declare strings, not bools. `default: 'true'` (string), not `default: true` (bool).
 - **release-please `extra-files`**: Every file carrying the version marker (`<!-- x-release-please-version -->`, badges, prose) must be enumerated. Markers inside fenced code blocks render literally — extract them out of the fence (PR #36).
 - **Pin third-party actions**: `googleapis/release-please-action@v4` is a floating tag and should be pinned to a SHA or major-version pin reviewed in releases. `npm install -g @openai/codex` is unpinned and is a fresh supply-chain surface (PR #38).
-- **Concurrency on release workflows**: release-please needs a `concurrency:` group to prevent parallel runs from racing.
 
 ## Author Patterns
 

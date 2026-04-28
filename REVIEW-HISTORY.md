@@ -1,7 +1,7 @@
 # Review History — Auto-generated from PR Comments
 
 Last generated: 2026-04-28
-PRs analyzed: 30 (18 with review comments)
+PRs analyzed: 30 merged (18 with review comments)
 
 ## Finding Frequency
 
