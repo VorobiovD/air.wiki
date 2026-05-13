@@ -1,17 +1,17 @@
 # Project Profile — air
 
-Last updated: 2026-04-28
+Last updated: 2026-05-13
 
 ## Overview
 
 **air** is a Claude Code plugin for automated PR code review with two distribution paths:
 
 1. **CLI Plugin** (`plugins/air/`) — runs locally in Claude Code, triggered manually with `/air:review` and `/air:learn`. Markdown agent prompts + JSON metadata + thin Python helpers in `lib/`.
-2. **Managed Agent** (`managed/`) — Python orchestrator that runs in Anthropic's cloud, fans out 4 specialist agents via `asyncio.gather`, runs the verifier, and posts the review comment. Triggered by GitHub Actions on every PR.
+2. **Managed Agent** (`managed/`) — Python orchestrator that runs in Anthropic's cloud. Since v1.9.0 (PR #41), the Python driver does upstream prep and then hands off to a **single `air-coordinator` session** that dispatches the 4 specialists in parallel and the verifier as `callable_agents` sub-agents within one multi-agent runtime session (beta header `managed-agents-2026-04-01-research-preview`). Codex (optional) runs sequentially BEFORE the coordinator as a GHA-side subprocess (Pattern B); its output is threaded into the coordinator user message as `<codex-findings>`. Triggered by GitHub Actions on every PR.
 
 Both paths use the same 5 agent prompts, push to the same wiki, and read from the same `.air-meta.json` counter. Distributed via the Claude Code marketplace (`/plugin marketplace add VorobiovD/air` then `/plugin install air@air`); CI consumers reference the reusable workflow `VorobiovD/air/.github/workflows/managed-review.yml@main`.
 
-- **Version:** 1.8.0
+- **Version:** 1.12.6
 - **Author:** Dmytro Vorobiov
 - **Commands:** `/air:review` (PR review, self-review, re-review, respond), `/air:learn` (wiki cleanup + KAIROS history regeneration)
 
@@ -30,12 +30,12 @@ No Go, TypeScript, Terraform, SAM, Docker, or compiled code. The Python in `plug
 ## Frameworks / Runtime
 
 - **Claude Code plugin system** — markdown-based agent definitions with YAML frontmatter; subagents launched via `Task` tool; hooks registered through `hooks.json` (PreToolUse on Bash for `pre-commit-drift.py`)
-- **Anthropic Managed Agents API** (`anthropic` Python SDK) — `managed/review.py` creates/lists/calls agents and streams sessions for the cloud reviewer
+- **Anthropic Managed Agents API** (`anthropic` Python SDK) — `managed/review.py` creates/lists/calls agents and streams sessions for the cloud reviewer; the multi-agent coordinator uses the `callable_agents` runtime under beta header `managed-agents-2026-04-01-research-preview`
 - **GitHub CLI (`gh`)** and **GitLab CLI (`glab`)** — all VCS API interactions go through the platform CLIs; `commands/platform-gitlab.md` documents field-name translations
 - **GitHub Wiki** — pattern storage (REVIEW.md, REVIEW-HISTORY.md, PROJECT-PROFILE.md, GLOSSARY.md, ACCEPTED-PATTERNS.md, SEVERITY-CALIBRATION.md, plus `.air-meta.json` for the shared trigger counter)
-- **GitHub Actions** — `managed-review.yml` (reusable, consumed by other repos), `air-review.yml` (dogfood), `air-lib-tests.yml` (pytest CI for `plugins/air/lib/`), `release-please.yml` (automated tag + release on version bumps)
-- **release-please** — `googleapis/release-please-action` for automated version bumps and changelog generation
-- **Codex plugin** (optional, opt-in `--no-codex` to disable) — GPT-5.4 second-opinion reviewer; called via `codex-companion.mjs` for CLI and via `npm install -g @openai/codex` + `codex review` for managed; gated on `OPENAI_API_KEY`
+- **GitHub Actions** — `managed-review.yml` (reusable, consumed by other repos), `air-review.yml` (dogfood, gated on `review_requested` + `requested_reviewer.login == 'air-machine'`), `air-lib-tests.yml` (pytest CI for `plugins/air/lib/`), `release-please.yml` (automated tag + release on version bumps)
+- **release-please** — `googleapis/release-please-action` for automated version bumps and changelog generation; `extra-files` list defines the version-mirror set
+- **Codex plugin** (optional, opt-in `--no-codex` to disable) — GPT-5.4 second-opinion reviewer; called via `codex-companion.mjs` for CLI; for managed, runs as a GHA-side `codex review --base <sha>` subprocess before the coordinator session, with a narrow `env={PATH, HOME, USER, TERM, LANG}` (PR #41) and output that is `html.escape`-d + length-capped before being threaded into the coordinator user message inside `<codex-findings>`
 
 ## Project Structure
 
@@ -55,17 +55,19 @@ air/
 │   ├── ISSUE_TEMPLATE/{bug_report,feature_request}.md
 │   └── workflows/
 │       ├── managed-review.yml             # Reusable Action consumed by team repos
-│       ├── air-review.yml                 # Dogfood caller for this repo
+│       ├── air-review.yml                 # Dogfood caller for this repo (review_requested + air-machine)
 │       ├── air-lib-tests.yml              # pytest CI for plugins/air/lib/
 │       └── release-please.yml             # Automated version bump + tag + release
 ├── .claude-plugin/
 │   └── marketplace.json                   # Marketplace distribution
 ├── docs/
-│   └── architecture.md                    # Architecture, decisions, roadmap
+│   ├── architecture.md                    # Architecture, decisions, roadmap
+│   ├── cost-optimization-plan.md          # Cost analysis + variants tested (Phase 1 multi-agent shipped in #41)
+│   └── improvement-roadmap.md             # Post-shipped phases: wall-time tracking, coordinator decomposition
 ├── managed/                               # MANAGED AGENT (Anthropic cloud)
 │   ├── api.py                             # Shared helpers: get_headers, list_agents, find_environment, _paginate
-│   ├── setup.py                           # Creates/updates 5 specialist agents (no orchestrator agent — client-side now)
-│   ├── review.py                          # Client-side orchestrator: fans out 4 specialists via asyncio.gather, verifier, post comment, signal-handled cleanup
+│   ├── setup.py                           # Creates/updates 5 specialist agents + air-coordinator
+│   ├── review.py                          # Driver: prep + codex (Pattern B) + single air-coordinator session, signal-handled cleanup, SSE/REST event-stream race recovery
 │   ├── learn.py                           # Triggers wiki maintenance sessions; calls meta.py reset
 │   ├── test-session.py                    # 9-test verification (repo, auth, blame, comment, wiki)
 │   ├── test-learn.py                      # Wiki clone/push verification
@@ -76,14 +78,15 @@ air/
 │   └── requirements.txt                   # anthropic>=0.93.0, requests>=2.28.0
 └── plugins/air/                           # CLI PLUGIN (Claude Code marketplace)
     ├── .claude-plugin/
-    │   └── plugin.json                    # Manifest (version source of truth)
+    │   └── plugin.json                    # Manifest (version source of truth — 1.12.6)
     ├── README.md                          # Mirrors root README — drift-checked
-    ├── agents/                            # 5 specialist prompts (single source for both paths)
+    ├── agents/                            # 6 prompts (5 specialists/verifier + 1 coordinator)
     │   ├── code-reviewer.md               # Bugs, logic, design, comment compliance (model: opus)
     │   ├── security-auditor.md            # 31-item checklist + resource exhaustion (model: opus)
     │   ├── simplify.md                    # Code Reuse, Code Quality, Efficiency — read-only (model: sonnet)
-    │   ├── git-history-reviewer.md        # Blame, churn, previous PR feedback (model: sonnet)
-    │   └── review-verifier.md             # False positive filter, confidence scoring, 6 verdicts (model: opus)
+    │   ├── git-history-reviewer.md        # Blame, churn, previous PR feedback (model: haiku)
+    │   ├── review-verifier.md             # False positive filter, confidence scoring, 6 verdicts (model: sonnet)
+    │   └── coordinator.md                 # Managed-only: 3-turn callable_agents protocol (model: sonnet, tools: bash)
     ├── commands/                          # CLI orchestration
     │   ├── review.md                      # Main 13-step pipeline (~1015 lines)
     │   ├── review-self.md                 # Self-review flow (--self / --full / --fix), extracted in v1.4
@@ -97,11 +100,11 @@ air/
     └── lib/                               # Shared Python helpers (stdlib-only, called by CLI + managed)
         ├── meta.py                        # `.air-meta.json` read/write + /air:learn trigger threshold (5 reviews / 2 days)
         ├── wiki_git.py                    # Clone + commit-meta-with-retry; _redact() for token URLs in error logs
-        ├── pr_conversation.py             # Merge GitHub PR conversation API responses → chronological <pr-conversation> XML block; BOT_REVIEW_PREFIXES, _is_bot_self filter, html.escape, 1500-char body truncation, 100-entry cap (PR #40)
+        ├── pr_conversation.py             # Merge GitHub PR conversation API responses → chronological <pr-conversation> XML block
         └── tests/
-            ├── test_meta.py               # 25 pytest cases: trigger branches, JSON evolution, boundary values
+            ├── test_meta.py               # Pytest cases: trigger branches, JSON evolution, boundary values
             ├── test_wiki_git.py           # Pytest: clone, commit_meta retry, configure_identity
-            └── test_pr_conversation.py    # 29 pytest cases: bot-self filter, prefix anchoring, prompt-injection regression (smuggled </conv-comment>), truncation contract, ordering
+            └── test_pr_conversation.py    # Pytest cases: bot-self filter, prefix anchoring, prompt-injection regression
 ```
 
 ## Services / Components
@@ -112,24 +115,25 @@ air/
 | CLI Self-Review | `plugins/air/commands/review-self.md` | `--self` / `--full` / `--fix` modes — local diff or full-codebase audit, output to console |
 | CLI Respond | `plugins/air/commands/review-respond.md` | `--respond` mode — auto-classify findings as fixed/disputed/acknowledged from local commits |
 | CLI Learn | `plugins/air/commands/learn.md` | Wiki cleanup + KAIROS history + counter reset |
-| Managed Orchestrator | `managed/review.py` | Cloud-side: 4 parallel specialists + verifier + post comment, asyncio.gather + signal/atexit cleanup |
+| Managed Driver | `managed/review.py` | Upstream prep (PR fetch, state gates, build context, codex Pattern B) + single coordinator session + post comment + verdict; signal/atexit cleanup; SSE/REST event-stream race recovery; billing-aware structured fallback |
 | Managed Learn | `managed/learn.py` | Cloud-side wiki maintenance trigger; resets `.air-meta.json` post-run |
-| Managed Setup | `managed/setup.py` | Creates/updates 5 Anthropic API agents from the same prompts |
+| Managed Setup | `managed/setup.py` | Creates/updates 5 specialist agents + air-coordinator from the same prompts |
+| Coordinator (Managed) | `plugins/air/agents/coordinator.md` | Strict 3-turn `callable_agents` protocol: TURN 1 dispatch 4 specialists in parallel; TURN 2 dispatch verifier with all specialist findings + verifier_task template; TURN 3 emit verdict verbatim + bash wiki update with rebase-retry |
 | Code Reviewer | `plugins/air/agents/code-reviewer.md` | Bugs, error handling, design, comment rot (Opus) |
 | Security Auditor | `plugins/air/agents/security-auditor.md` | 31-item security checklist + resource exhaustion (Opus) |
 | Simplify | `plugins/air/agents/simplify.md` | Code Reuse, Code Quality, Efficiency — 3 dimensions, read-only (Sonnet) |
-| Git History Reviewer | `plugins/air/agents/git-history-reviewer.md` | Blame, churn, recurring issues (Sonnet) |
-| Review Verifier | `plugins/air/agents/review-verifier.md` | False-positive filter, confidence score, 6-verdict classification (Opus) |
-| Codex (optional) | external (`codex-companion.mjs` / `npm @openai/codex`) | GPT-5.4 second-opinion specialist; gated on `OPENAI_API_KEY` |
+| Git History Reviewer | `plugins/air/agents/git-history-reviewer.md` | Blame, churn, recurring issues (Haiku since PR #46) |
+| Review Verifier | `plugins/air/agents/review-verifier.md` | False-positive filter, confidence score, 6-verdict classification (Sonnet since PR #46) |
+| Codex (optional) | external (`codex-companion.mjs` / `codex review --base <sha>`) | GPT-5.4 second-opinion specialist; managed runs Pattern B (GHA-side, sequential before coordinator) with narrow env + html.escape on output |
 | Drift Hook | `plugins/air/hooks/pre-commit-drift.py` + `builtin-checks.sh` | Pre-commit guard against doc/version drift; runs `.air-checks.sh` if present, plus built-in version-mirror checks |
 | Wiki/Meta Helpers | `plugins/air/lib/meta.py`, `plugins/air/lib/wiki_git.py` | Counter logic, wiki clone/push with `pull --rebase` retry, token redaction in error logs |
-| PR Conversation Merger | `plugins/air/lib/pr_conversation.py` | Merges issue / review / inline-review-comment fetches into a chronological `<pr-conversation>` block; filters out the bot's own findings via `BOT_REVIEW_PREFIXES` + login double-check; truncates bodies to 1500 chars and caps at 100 entries (newest kept, with `<conv-truncated total="N" shown="K"/>` marker) |
+| PR Conversation Merger | `plugins/air/lib/pr_conversation.py` | Merges issue / review / inline-review-comment fetches into a chronological `<pr-conversation>` block; filters bot's own findings via `BOT_REVIEW_PREFIXES` + login double-check; truncates bodies to 1500 chars, caps at 100 entries |
 
 ## Test Locations
 
-- **Pytest (CI-run)**: `plugins/air/lib/tests/test_meta.py` (25 cases for `should_trigger_learn`, `cmd_check`, JSON evolution), `plugins/air/lib/tests/test_wiki_git.py` (clone, `commit_meta` retry, identity config), `plugins/air/lib/tests/test_pr_conversation.py` (29 cases — bot-self filtering, anchored-prefix matching, prompt-injection regression for smuggled `</conv-comment>`, body truncation, 100-entry cap). Wired through `.github/workflows/air-lib-tests.yml`.
-- **Manual smoke tests** (`managed/`): `test-session.py` (9-test API verification), `test-learn.py` (wiki round-trip), `test-parallel.py` (parallel sub-agent execution).
-- **Dogfooding**: `air-review.yml` runs the managed reviewer on this repo's own PRs.
+- **Pytest (CI-run)**: `plugins/air/lib/tests/test_meta.py` (trigger branches, JSON evolution, boundary values), `plugins/air/lib/tests/test_wiki_git.py` (clone, `commit_meta` retry, identity config), `plugins/air/lib/tests/test_pr_conversation.py` (bot-self filtering, anchored-prefix matching, prompt-injection regression for smuggled `</conv-comment>`, body truncation, 100-entry cap). Wired through `.github/workflows/air-lib-tests.yml`.
+- **Manual smoke tests** (`managed/`): `test-session.py` (9-test API verification), `test-learn.py` (wiki round-trip), `test-parallel.py` (parallel sub-agent execution — also doubles as readiness probe for the `callable_agents` runtime).
+- **Dogfooding**: `air-review.yml` runs the managed reviewer on this repo's own PRs (gated on `review_requested` + `requested_reviewer.login == 'air-machine'` to keep cost predictable).
 
 No live `/air:review` integration tests — testing is dogfood-driven (run on PRs, observe).
 
@@ -137,8 +141,8 @@ No live `/air:review` integration tests — testing is dogfood-driven (run on PR
 
 | Workflow | Purpose |
 |---|---|
-| `managed-review.yml` | Reusable workflow consumed by other repos via `uses:` — runs `managed/review.py` against an open PR |
-| `air-review.yml` | Dogfood caller (PR + workflow_dispatch with `pr_number` / `closed` string inputs) |
+| `managed-review.yml` | Reusable workflow consumed by other repos via `uses:` — runs `managed/review.py` against an open PR; concurrency group falls through to `github.run_id` for empty `pr_number` inputs (PR #51); `cancel-in-progress: true` (verdict-mid-flight window documented inline) |
+| `air-review.yml` | Dogfood caller (PR + workflow_dispatch with `pr_number` / `closed` string inputs); review-requested gate filters to the `air-machine` reviewer |
 | `air-lib-tests.yml` | Pytest CI for `plugins/air/lib/` on PRs touching `lib/**` |
 | `release-please.yml` | release-please-action: opens release PR on every push to main; merging that PR tags + creates a GitHub Release |
 
@@ -147,13 +151,13 @@ Plugin distribution: push to `main`. Marketplace consumers receive updates autom
 ## Deploy Mechanism
 
 - **CLI Plugin**: `git push origin main` → users on `/plugin marketplace add VorobiovD/air` + `/plugin install air@air` get updates automatically through Claude Code's plugin system.
-- **Managed Agent**: consumers add `.github/workflows/air-review.yml` referencing `VorobiovD/air/.github/workflows/managed-review.yml@main` plus `ANTHROPIC_API_KEY` and `AIR_BOT_TOKEN` org secrets. First PR auto-bootstraps the 5 specialist agents via `setup.py`; subsequent PRs reuse them.
-- **Releases**: release-please opens a release PR with version bump + CHANGELOG; merging tags `v1.x.y` and creates a GitHub Release. `extra-files` in `.release-please-config.json` lists the files that carry version markers.
+- **Managed Agent**: consumers add `.github/workflows/air-review.yml` referencing `VorobiovD/air/.github/workflows/managed-review.yml@main` plus `ANTHROPIC_API_KEY` and `AIR_BOT_TOKEN` org secrets. First PR auto-bootstraps the 5 specialist agents + coordinator via `setup.py`; subsequent PRs reuse them.
+- **Releases**: release-please opens a release PR with version bump + CHANGELOG; merging tags `v1.x.y` and creates a GitHub Release. `extra-files` in `.release-please-config.json` lists the files that carry version markers (`plugins/air/.claude-plugin/plugin.json`, `README.md`, `plugins/air/README.md`, `CLAUDE.md`, `docs/architecture.md`).
 
 ## Manifest Files
 
 Present:
-- `plugins/air/.claude-plugin/plugin.json` — version source of truth
+- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.12.6)
 - `.claude-plugin/marketplace.json` — marketplace listing
 - `plugins/air/hooks/hooks.json` — Claude Code hook registration
 - `.release-please-config.json`, `.release-please-manifest.json` — release-please state
@@ -170,24 +174,25 @@ File-pattern-specific checks for review agents:
 
 ### `plugins/air/agents/*.md` (Agent Definitions)
 
-- **Prompt injection resistance:** All user-controlled inputs (PR title, body, commit messages, developer comments, blame output, **prior review bodies in re-review mode**, **`<pr-conversation>` / `<conv-comment>` blocks**) must be wrapped in XML tags with untrusted-input warnings AND `html.escape`-d before interpolation. Raw user content flowing into agent instructions is a finding. Conversation merger must escape attributes with `quote=True` and bodies with `quote=False`, cap at 100 entries (newest kept) with a `<conv-truncated total="N" shown="K"/>` marker, and truncate body content to 1500 chars. The re-review prior-review-body feed (PR #28) and the `<pr-conversation>` block (PR #40) are the two newest injection vectors.
+- **Prompt injection resistance:** All user-controlled inputs (PR title, body, commit messages, developer comments, blame output, **prior review bodies in re-review mode**, **`<pr-conversation>` / `<conv-comment>` blocks**, **`<codex-findings>` block** on the managed path) must be wrapped in XML tags with untrusted-input warnings AND `html.escape`-d before interpolation. Raw user content flowing into agent instructions is a finding. Conversation merger must escape attributes with `quote=True` and bodies with `quote=False`, cap at 100 entries (newest kept) with a `<conv-truncated total="N" shown="K"/>` marker, and truncate body content to 1500 chars. Codex output gets the same shape on the managed path — escape + length cap (PR #41) before the `<codex-findings>` interpolation; an unsanitized echo of `</codex-findings>` in codex stdout closes the wrapper and exposes the remainder as untagged prompt text.
 - **Untrusted control plane:** When agent behavior is gated on PR comments (e.g., re-review mode looking for prior `## Code Review` comments), filter by bot identity (`user.login`, `performed_via_github_app`) before treating a comment as authoritative. Any-author selection is spoofable. The `<pr-conversation>` merger uses `_is_bot_self` (login + anchored `BOT_REVIEW_PREFIXES` double-check) to exclude the bot's own findings from the conversation context — when `bot_login` is unresolvable, prefer rendering an empty block (`pr_conv_block = "none"`) over leaking the bot's own numbered findings as untrusted-but-unfiltered context.
+- **Coordinator protocol contract (managed, v1.9.0+):** `coordinator.md` is load-bearing — its strict 3-turn protocol (TURN 1 parallel-dispatch 4 specialists, TURN 2 dispatch verifier, TURN 3 verbatim verdict + bash wiki update) must declare ONLY the tools it uses (`bash` — no `read`/`grep`/`glob`; PR #41 #10, PR #59). Every placeholder in commit-message templates (`<pr_number>`) must be explicitly instructed for substitution, or threaded through from the orchestrator-built user message (PR #41 #3). Hardcoded specialist counts and literal name lists in the prompt drift on fan-out changes — express counts as `len(SPECIALIST_AGENTS)` upstream or pass them in the user-message PR Context block.
 - **Instruction clarity:** Each agent should have clear, unambiguous instructions. Vague directives like "check for issues" without specifics are a finding.
-- **Severity definitions:** Confirm agents use the standard 4-level severity (blocker/medium/low/nit) consistently. No ad-hoc severity scales.
-- **Tool scope:** Verify the `tools:` frontmatter only grants what the agent actually needs. `Bash` should be permitted only for `git blame` and `git log` (documented in a frontmatter comment). Read-only agents (simplify) must not have `Bash`.
+- **Severity definitions:** Confirm agents use the standard 4-level severity (blocker/medium/low/nit) consistently. No ad-hoc severity scales. Re-review status set: FIXED, NOT FIXED, PARTIALLY FIXED, DEFERRED, DISPUTED. DEFERRED on a blocker gates by defense-in-depth (verifier prompt forbids it; code gate enforces; see `_GATING_SEVERITIES = {"blocker"}`).
+- **Tool scope:** Verify the `tools:` frontmatter only grants what the agent actually needs. `Bash` should be permitted only for `git blame` / `git log` (documented in a frontmatter comment). Read-only agents (simplify) must not have `Bash`. Coordinator should declare only `bash`.
 - **Wiki file reads:** Each agent should read PROJECT-PROFILE.md, GLOSSARY.md, ACCEPTED-PATTERNS.md, and SEVERITY-CALIBRATION.md from the orchestrator's session temp directory (`Wiki files directory:` field in PR Context) when available. Missing reads mean the agent ignores learned patterns.
 - **Confidence thresholds:** The verifier must use 60 as the default cutoff. Check that SEVERITY-CALIBRATION.md per-agent overrides are respected when present.
-- **Model tiering (v1.5.0+):** Agents are no longer all-Opus. `code-reviewer`, `security-auditor`, `review-verifier` run on Opus; `simplify`, `git-history-reviewer` run on Sonnet. Cost-claim documentation must reflect the per-model boundary; prompt-cache claims must say "within each model family", not aggregate across the fan-out.
+- **Model tiering (v1.5.0+, retiered in PR #46):** Agents are no longer all-Opus. `code-reviewer` and `security-auditor` run on Opus; `simplify`, `review-verifier`, and `coordinator` run on Sonnet; `git-history-reviewer` runs on Haiku. Cost-claim documentation must reflect the per-model boundary; prompt-cache claims must say "within each model family", not aggregate across the fan-out.
 
 ### `plugins/air/commands/*.md` (CLI Orchestration)
 
 - **Shell command correctness:** All embedded bash must handle failures gracefully (`2>/dev/null`, `|| true`, explicit error checks). `&&`/`||` are equal-precedence and left-associative — guard `cd` separately rather than chaining `cd && a && b || true` (PR #39 blocker). Commands must not silently corrupt state on failure.
-- **Symmetric branches:** When `review.md` and `review-self.md` (and `review-respond.md`) share a flow shape, gate logic must be mirrored. New flags / new sub-steps added to one must propagate to the others. Bash-comment-only directives in one branch where the sibling has an explicit `>>> AUTO-TRIGGER DECISION <<<` block are a flow-routing gap.
+- **Symmetric branches:** When `review.md` and `review-self.md` (and `review-respond.md`) share a flow shape, gate logic must be mirrored. New flags / new sub-steps added to one must propagate to the others. Bash-comment-only directives in one branch where the sibling has an explicit `>>> AUTO-TRIGGER DECISION <<<` block are a flow-routing gap. When a managed-only fix lands (carry-forward suppression in PR #51), document the CLI gap explicitly or close it.
 - **Flag combination guards:** New flags that route through existing flows must reject incompatible combos (e.g., `--closed` + `--self` / `--full` / `--respond`, `--respond` + `--fresh` / `--rewrite` / `--re-review`). The guard must run BEFORE the flow-diverters that would short-circuit past it.
 - **API call efficiency:** Step 4 batches `gh pr view` into a single multi-field call. Re-review mode (Step 6) deduplicates `find_prior_review` and `fetch_comments_since` against the same endpoint. New steps that re-fetch what an earlier step already got are a finding.
 - **Temp file cleanup:** All `/tmp/` writes use the session-scoped `$AIR_TMP=$(mktemp -d "/tmp/air-XXXXXX")` so parallel runs don't collide. Hard-coded `/tmp/air-…` paths bypass the GC; new bare-`/tmp/` writes are findings (PR #21 found 5 such regressions).
 - **Race conditions in parallel agents:** All 5 reviewers (4 agents + Codex) must launch in a single parallel batch. Sequential launches are a performance bug.
-- **Wiki push safety:** `git diff --quiet --cached || git commit && git push` to avoid empty commits. Wiki push for `.air-meta.json` should go through `wiki_git.commit_meta` so it inherits the `pull --rebase` retry; hand-rolled push chains in new code race with concurrent CI.
+- **Wiki push safety:** `git diff --quiet --cached || git commit && git push` to avoid empty commits. Wiki push for `.air-meta.json` should go through `wiki_git.commit_meta` so it inherits the `pull --rebase` retry; hand-rolled push chains in new code race with concurrent CI (PR #41 coordinator wiki push lacks the retry).
 - **Counter/meta file handling:** Reads/writes go through `lib/meta.py` (`bump`, `check`, `reset`). New auto-trigger sites must use `meta.py`, not write `~/.claude/review-learn-meta.json` directly (legacy file, removed in v1.8.0). The wiki-backed `.air-meta.json` is the single source of truth.
 - **Cross-repo guards:** When `CROSS_REPO=true`, verify wiki, blame, churn, and learn operations are all skipped.
 - **`AIR_PLUGIN_ROOT` derivation:** Step 0 of every command that calls `python3 "$AIR_PLUGIN_ROOT/lib/…"` must include the canonical glob-and-fallback derivation block, plus a guard that empties the var when unresolvable (so downstream invocations skip cleanly instead of expanding to `/lib/…`). New commands missing this block are a finding.
@@ -196,22 +201,29 @@ File-pattern-specific checks for review agents:
 
 - **Stdlib-only:** No third-party imports. Anything that needs `requests` belongs in `managed/`.
 - **Token redaction:** Any subprocess error path that may surface the wiki URL (which embeds `x-access-token:<token>@github.com`) must route through `_redact()` from `wiki_git.py`. The full `CalledProcessError.__str__` echoes the `cmd` list; redact the entire message, not just `e.stderr`.
-- **Pytest coverage:** Each new public function in `meta.py` / `wiki_git.py` / `pr_conversation.py` should ship with at least one happy-path test and one boundary/error test. Tests in `lib/tests/` are auto-run by `air-lib-tests.yml`. Prompt-injection regression tests (smuggled `</conv-comment>`, `</prior-review>`) belong with the merger that consumes those tags.
-- **Constants:** Filenames like `.air-meta.json` and marker tuples like `BOT_REVIEW_PREFIXES = ("## Code Review\n", "## Code Review (Re-review)\n")` should have one canonical definition. Duplicating the literal across `meta.py` and `wiki_git.py`, or unanchored `startswith("## Code Review")` checks scattered across `commands/*.md`, is drift waiting to happen.
-- **No single-call-site wrappers:** One-line passthroughs (`build_conversation_block(s) → s`), single-use aliases (`REVIEW_COMMENT_PREFIXES = BOT_REVIEW_PREFIXES`), and redundant `str(s)` casts on values already known to be strings add cognitive load without abstraction. Inline the call.
+- **Pytest coverage:** Each new public function in `meta.py` / `wiki_git.py` / `pr_conversation.py` should ship with at least one happy-path test and one boundary/error test. Tests in `lib/tests/` are auto-run by `air-lib-tests.yml`. Prompt-injection regression tests (smuggled `</conv-comment>`, `</prior-review>`, `</codex-findings>`) belong with the merger that consumes those tags.
+- **Constants:** Filenames like `.air-meta.json` and marker tuples like `BOT_REVIEW_PREFIXES = ("## Code Review\n", "## Code Review (Re-review)\n")` should have one canonical definition. Duplicating the literal across `meta.py` and `wiki_git.py`, or unanchored `startswith("## Code Review")` checks scattered across `commands/*.md`, is drift waiting to happen. Same shape for parser regexes (`_PRIOR_STATUS_RE` in `managed/review.py` — PR #51 had a re-implemented inline `pat`).
+- **No single-call-site wrappers:** One-line passthroughs (`build_conversation_block(s) → s`), single-use aliases (`REVIEW_COMMENT_PREFIXES = BOT_REVIEW_PREFIXES`), redundant `str(s)` casts on values already known to be strings, and dead `try/except` around expressions that can't raise (`int(m.group(1))` over `\d+` — PR #51) add cognitive load without abstraction. Inline the call; drop the guard.
 
 ### `managed/*.py` (Managed Orchestrator)
 
-- **Sub-agent fan-out:** `asyncio.gather(*tasks)` — all 4 specialists must launch in one batch. `return_exceptions=True` is required to keep one specialist's failure from cancelling siblings; without it, a crash orphans billing on the still-running sessions. The same posture applies to the conversation-fetch gather in `build_pr_context` (issue / review / inline comments via `loop.run_in_executor`) — a transient `requests.ConnectionError` / `Timeout` / `SSLError` per-label must coerce to `[]` with a `[warn]` line, not abort `run_review`.
-- **Per-session timeout:** Every `run_session` call must have an outer `asyncio.wait_for`. Hung streams without a timeout stall the entire review.
-- **Signal/atexit cleanup:** Live sessions must be tracked in `LIVE_SESSIONS` and interrupted on SIGINT/SIGTERM/SIGHUP. Module-import-time `signal.signal(...)` registration is fine; module-import-time `atexit.register(...)` is also fine — but the cleanup function itself must not call blocking HTTP on the main thread while the event loop is alive (PR #27).
-- **Untrusted input escaping:** `build_pr_context` must `html.escape` every user-influenced string interpolated into XML-tagged blocks (PR title, body, comments, **prior review body**). Truncation must happen BEFORE escape, otherwise the escape can push the string back over the budget.
-- **API failure surfacing:** GitHub helpers (`find_prior_review`, `fetch_comments_since`, `fetch_inter_diff`) must distinguish "fetch failed" from "no data" — a 502 / 5xx / rate-limit must not collapse into the same return as "nothing found", or the orchestrator silently runs in the wrong mode.
+- **Coordinator session contract (v1.9.0+):** The driver builds a coordinator user message containing the PR Context block, the optional `<codex-findings>` block, and the `<verifier-task>` template, then runs ONE `air-coordinator` session. `SPECIALIST_AGENTS` is the single source for the specialist count — every log/template/comment that cites the count must derive from `len(SPECIALIST_AGENTS)`, not a hardcoded literal. Coordinator wiki push from TURN 3 needs a `pull --rebase` retry (PR #41 #4); a bare `git push` races with `_update_learn_counter`'s concurrent push.
+- **Sub-agent fan-out:** Inside the coordinator session, all 4 specialists launch in TURN 1 as parallel `callable_agents` `tool_use` blocks. The `open_threads` counter increments on `session.thread_created` and must decrement on every terminal sub-agent event (`thread_idle`, `thread_terminated`, `thread_error`) — a single missed event leaves the loop consuming "intermediate idle" until the outer 28-min `wait_for` fires (PR #41).
+- **Per-session timeout:** Every `run_session` call has an outer `asyncio.wait_for`. `COORDINATOR_TIMEOUT_SECS` (currently 2700s) + `SESSION_TIMEOUT_SECS` (codex, 600s) must fit under the workflow `timeout-minutes` (currently 60). Bumping one requires re-checking the other and the learn epilogue budget (~5 min).
+- **SSE/REST event-stream race:** `run_session` consumes events from BOTH the SSE stream and the REST `events.list` endpoint. SSE quiet beyond `SSE_QUIET_S = 90s` → REST drain with `REST_RETRY_DELAYS` backoff (PR #61). SSE closing mid-session via `StopAsyncIteration` → REST polling fallback with bounded total budget (PR #62). Handlers must converge for both lag directions.
+- **Billing-aware fallback comments:** `BetaManagedAgentsBillingError` (matched by the exact stable token, not bare "billing") and other terminated_reason paths emit a structured fallback comment with partial findings (PR #64). The same constant feeds both branches.
+- **Severity-aware verdict gates:** `_GATING_SEVERITIES = {"blocker"}`. The missing-severity default in `_count_gating_unfixed` / `extract_prior_statuses` is `"blocker"` so pre-v1.12 prior bodies retain conservative gating (PR #51). `_PRIOR_STATUS_RE` is the single regex — both helpers share it via group indices.
+- **Carry-forward suppression:** `CARRY_FORWARD_THRESHOLD = 2` module-level constant; the verifier_task emit text interpolates `{CARRY_FORWARD_THRESHOLD}+ consecutive rounds` so the user-visible text tracks the threshold (PR #51).
+- **Signal/atexit cleanup:** Live sessions tracked in `LIVE_SESSIONS` and interrupted on SIGINT/SIGTERM/SIGHUP. Module-import-time `signal.signal(...)` registration is fine; module-import-time `atexit.register(...)` is also fine — but the cleanup function itself must not call blocking HTTP on the main thread while the event loop is alive (PR #27).
+- **Untrusted input escaping:** `build_pr_context` must `html.escape` every user-influenced string interpolated into XML-tagged blocks (PR title, body, comments, **prior review body**, **codex findings**). Truncation must happen BEFORE escape, otherwise the escape can push the string back over the budget.
+- **API failure surfacing:** GitHub helpers must distinguish "fetch failed" from "no data" — a 502 / 5xx / rate-limit must not collapse into the same return as "nothing found", or the orchestrator silently runs in the wrong mode.
 - **Pagination:** Use a single `_github_paginate` helper rather than duplicating `Link: rel="next"` extraction across helpers.
-- **Subprocess env:** Don't pass full `os.environ` to subprocesses (`setup.py`, `learn.py`); pass only the variables the child needs. Don't run `learn.py` as a detached `Popen` from a CI job — the runner tears down before it finishes; either run synchronously (`subprocess.run` with `--poll`) or dispatch a separate workflow.
-- **Marker constants:** `## Code Review` is referenced in 3+ sites (writer in verifier prompt, reader in `find_prior_review`, reader in `partition` post-process). One module-level constant. PR #40 introduced `BOT_REVIEW_PREFIXES = ("## Code Review\n", "## Code Review (Re-review)\n")` in `pr_conversation.py` as the canonical anchored tuple, but four pre-existing `startswith("## Code Review")` sites in `commands/*.md` were not converged — converge them.
+- **Subprocess env:** Don't pass full `os.environ` to subprocesses (`setup.py`, `learn.py`); pass only the variables the child needs. For sandbox-bypass subprocesses (Codex `--dangerously-bypass-approvals-and-sandbox`), pass a narrow `env={PATH, HOME, USER, TERM, LANG}` so a prompt-injection payload can't read `AIR_BOT_TOKEN` / `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` from `/proc/<pid>/environ` (PR #41). Don't run `learn.py` as a detached `Popen` from a CI job — the runner tears down before it finishes; either run synchronously or dispatch a separate workflow.
+- **422 retry on review post:** GitHub PATCH/POST returning 422 on a verdict can be transient (closed-state race, mid-merge); retry with a short backoff before falling through to a structured run-failed comment (PR #54).
+- **Reviewed-at footer regex:** No word boundary on the trailing colon (PR #67). Anchor on the literal phrase or use lookahead.
+- **Marker constants:** `## Code Review` is referenced in 3+ sites. One module-level constant. PR #40 introduced `BOT_REVIEW_PREFIXES = ("## Code Review\n", "## Code Review (Re-review)\n")` as the canonical anchored tuple, but pre-existing `startswith("## Code Review")` sites in `commands/*.md` were not converged — converge them.
 - **Producer/consumer ordering:** When a fetch URL uses `direction=desc` and a downstream consumer walks the list returning first-match assuming DESC, the contract lives in two docstrings. Prefer `max(..., key=lambda c: c["id"])` (or explicit boundary sort) over docstring-as-contract.
-- **Bash↔Python path parity:** `pr_conversation.py` runs in both the bash CLI path (via `python3 lib/pr_conversation.py …` invocation in `commands/review.md`) and the managed Python path (via direct import in `managed/review.py`). Pagination behavior, sort/direction, anchored prefix matching, bot-identity scoping, and `--repo` flag application must match across both call sites — single-page bash probes vs full-paginated Python (or vice versa) silently produce different output for chatty PRs.
+- **Bash↔Python path parity:** `pr_conversation.py` runs in both the bash CLI path (via `python3 lib/pr_conversation.py …` invocation in `commands/review.md`) and the managed Python path (via direct import in `managed/review.py`). Pagination behavior, sort/direction, anchored prefix matching, bot-identity scoping, and `--repo` flag application must match across both call sites.
 
 ### `plugins/air/hooks/*.{py,sh}` (Pre-commit Drift Hook)
 
@@ -224,8 +236,9 @@ File-pattern-specific checks for review agents:
 - **Pinning:** Pin third-party actions to a SHA (or at minimum a major); floating `@v4` tags can be retagged. `googleapis/release-please-action@v4` should be pinned (PR #36).
 - **Permissions:** Every workflow needs an explicit top-level `permissions:` block with the minimum needed (`contents: read` for test-only jobs, `contents: write` + `pull-requests: write` for release-please).
 - **Checkout credential persistence:** `actions/checkout@v4` defaults to `persist-credentials: true`, leaving `GITHUB_TOKEN` in `.git/config`. Set `with: persist-credentials: false` for jobs that don't push.
-- **Concurrency:** Release / version-bump workflows need a `concurrency:` group to prevent parallel runs from racing.
+- **Concurrency:** Release / version-bump workflows need a `concurrency:` group to prevent parallel runs from racing. The expression should end with a `github.run_id` fallback so empty `pr_number` inputs degrade to per-run groups rather than bucketing all empty-input runs together (PR #51). `cancel-in-progress: true` plus a post-comment verdict POST creates a verdict-mid-flight inconsistency window — document it inline or split the verdict POST out of the cancel scope.
 - **Workflow input types:** `workflow_dispatch` boolean inputs come through as the literal strings `"true"` / `"false"`. Reusable callers must pass strings (not bools) to typed `workflow_call` inputs (PR #31).
+- **Timeout-minutes budget:** Must accommodate `COORDINATOR_TIMEOUT_SECS + SESSION_TIMEOUT_SECS + learn epilogue`. Bumps on either side require re-checking the cap (PR #41 #8, PR #43 bumped to 45 min, later 60).
 
 ### `*.json` (Metadata)
 
@@ -235,7 +248,7 @@ File-pattern-specific checks for review agents:
 ### `README.md` / `CLAUDE.md` / `docs/architecture.md` (Documentation)
 
 - **Mirror parity:** Root README and `plugins/air/README.md` are mirrors. Major sections (badges, "What's New", architecture diagram) added to one must be added to the other in the same PR.
-- **Accuracy vs implementation:** Documented behavior must match command files. Stale step counts, outdated flag descriptions, agent-count mismatches (architecture says "4 specialists" while code wires 5) are findings.
+- **Accuracy vs implementation:** Documented behavior must match command files. Stale step counts, outdated flag descriptions, agent-count mismatches (architecture says "4 specialists" while code wires 5), stale architecture names (`asyncio.gather` / `client-side fan-out` after moving to `callable_agents`), and forward-attributing changes to unreleased versions (PR #41 architecture doc claimed "v1.9.0" while `plugin.json` was at 1.8.0) are findings.
 - **Fixed-cost figures drift:** Inline cost figures (`~$2.30`, `~$1.69`) calcify on the next pricing/tiering bump. Either compute from a constants table or note them as illustrative.
 - **No secrets or internal URLs:** No API keys, internal endpoints, or infrastructure identifiers.
 
@@ -252,14 +265,14 @@ From the 31-item security checklist in `plugins/air/agents/security-auditor.md`:
 | # | Check | Why it applies |
 |---|---|---|
 | 8 | Command injection | Embedded bash in markdown prompts and `subprocess.run`/`subprocess.Popen` calls in `managed/*.py` and `lib/*.py` build shell commands from PR data (numbers, SHAs, repo names, paths). Malformed input could inject. The `python3 -c "$INTERPOLATED"` heredoc pattern in `learn.md` Step 7 is a fresh interpolation vector — use env vars + `os.environ['…']` for paths. |
-| 9 | Template / prompt injection | PR title, body, commit messages, developer comments, **prior review body**, **inter-diff**, **`<pr-conversation>` / `<conv-comment>` blocks** are interpolated into agent prompts. Without `html.escape` + bounded length + tag-anchored sanitization, adversarial content alters agent behavior. The re-review prior-body channel (PR #28) and the conversation-block channel (PR #40) form control planes that must be filtered by bot identity. The conversation merger must escape attributes with `quote=True` and bodies with `quote=False`, cap at 100 entries (newest kept) with a `<conv-truncated>` marker, and truncate body content to 1500 chars. The comment-based "prior SHA" lookup must compare against full 40-char SHAs (not prefix-match). |
-| 13 | Secrets management | Plugin handles `GH_TOKEN` / `AIR_BOT_TOKEN` / `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`. Wiki clone URLs embed the token. `_redact()` in `wiki_git.py` strips token-bearing URLs from error logs; new error paths must route through it. CI logs are masked by the secret redactor; local terminal output is **not** — bare `e.stderr` prints leak tokens to developers. |
+| 9 | Template / prompt injection | PR title, body, commit messages, developer comments, **prior review body**, **inter-diff**, **`<pr-conversation>` / `<conv-comment>` blocks**, **`<codex-findings>` block (managed)** are interpolated into agent prompts. Without `html.escape` + bounded length + tag-anchored sanitization, adversarial content alters agent behavior. The re-review prior-body channel (PR #28), the conversation-block channel (PR #40), and the codex output channel (PR #41) form control planes that must be filtered by bot identity. The conversation merger must escape attributes with `quote=True` and bodies with `quote=False`, cap at 100 entries (newest kept) with a `<conv-truncated>` marker, and truncate body content to 1500 chars. Codex output gets the same shape (escape + cap, PR #41). The comment-based "prior SHA" lookup must compare against full 40-char SHAs (not prefix-match). |
+| 13 | Secrets management | Plugin handles `GH_TOKEN` / `AIR_BOT_TOKEN` / `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`. Wiki clone URLs embed the token. `_redact()` in `wiki_git.py` strips token-bearing URLs from error logs; new error paths must route through it. CI logs are masked by the secret redactor; local terminal output is **not** — bare `e.stderr` prints leak tokens to developers. Codex subprocess gets `env={PATH, HOME, USER, TERM, LANG}` so a sandbox-bypassed payload can't read `/proc/<pid>/environ` for the other secrets (PR #41). |
 | 17 | No infrastructure secrets in code | Markdown files and Python source must not contain real endpoints, ARNs, account IDs, or API keys. Hardcoded private-key paths (PR #14) are a finding. |
 | 20 | Temp file hygiene | All `/tmp/` writes go through `$AIR_TMP=$(mktemp -d ...)`; `find /tmp -maxdepth 1 -name 'air-*' -mtime +1 -exec rm -rf {} + 2>/dev/null` sweeps stale dirs at the start of each run. New bare `/tmp/air-…` paths bypass GC. KAIROS cache lives at `$HOME/.cache/air/kairos/` with TTL bounded by Step 0's `find -mtime +30 -delete`. |
-| 21 | Tool/permission minimality | Agent frontmatter grants `Read`, `Grep`, `Glob`, `Bash`. Each agent should only have what it uses. `Bash` is restricted to `git blame` and `git log`. Read-only agents (`simplify`) must not have `Bash`. CI workflows need explicit `permissions:` blocks (least-privilege). |
-| 22 | External API exposure | Calls go to GitHub/GitLab via the platform CLIs and to Anthropic via the SDK. Codex (OpenAI) is **opt-in** and gated on `OPENAI_API_KEY`. `npm install -g @openai/codex` is unpinned (PR #38) — a fresh supply-chain surface; pin to a known version when feasible. |
-| 23 | Hardcoded paths/versions | Codex integration uses `find` + `sort -V | tail -1` to locate the plugin and pick the latest version. The `~/.claude/plugins/cache/air/air/*/` glob silently no-ops on alternative install layouts (PR #39). Floating `@v4` tags on third-party Actions are pinning drift. |
-| 29 | Resource exhaustion | `managed/review.py` runs long-lived async sessions; SIGTERM cleanup must interrupt them or billing leaks. Codex `npx` subprocess can hang; `asyncio.wait_for` is required. Atexit/signal handlers must not deadlock or block. |
+| 21 | Tool/permission minimality | Agent frontmatter grants `Read`, `Grep`, `Glob`, `Bash`. Each agent should only have what it uses. `Bash` is restricted to `git blame` and `git log`. Read-only agents (`simplify`) must not have `Bash`. Coordinator should declare only `bash` (PR #41 #10). CI workflows need explicit `permissions:` blocks (least-privilege). |
+| 22 | External API exposure | Calls go to GitHub/GitLab via the platform CLIs and to Anthropic via the SDK. Codex (OpenAI) is **opt-in** and gated on `OPENAI_API_KEY`. `npm install -g @openai/codex` is unpinned (PR #38) — a fresh supply-chain surface; pin to a known version when feasible. Codex on managed runs with sandbox+approvals bypassed — the narrow `env=` on the subprocess (PR #41) is the primary defense. |
+| 23 | Hardcoded paths/versions | Codex integration uses `find` + `sort -V | tail -1` to locate the plugin and pick the latest version. The `~/.claude/plugins/cache/air/air/*/` glob silently no-ops on alternative install layouts (PR #39). Floating `@v4` tags on third-party Actions are pinning drift. Hardcoded specialist counts inside coordinator prompts and verifier templates (PR #41) drift on fan-out changes — derive from `len(SPECIALIST_AGENTS)`. |
+| 29 | Resource exhaustion | `managed/review.py` runs long-lived async sessions; SIGTERM cleanup must interrupt them or billing leaks. Codex `npx` subprocess can hang; `asyncio.wait_for` is required. Atexit/signal handlers must not deadlock or block. Coordinator `open_threads` counter must decrement on every terminal sub-agent event (PR #41 #9). SSE/REST race recovery (PR #61, PR #62) bounds the orphan-session window when one side lags. |
 
 ### Skipped Checks
 
@@ -275,5 +288,5 @@ From the 31-item security checklist in `plugins/air/agents/security-auditor.md`:
 | 16 | YAML loading | No YAML parsing in plugin code. Frontmatter is handled by Claude Code runtime; workflow YAML is parsed by GitHub Actions. |
 | 18 | Error detail leakage | GitHub error bodies are bounded (`:200` / `:500` slices in `managed/review.py`). Local-terminal stderr was a token-leak vector; covered by check 13. |
 | 19 | CORS | No web server. |
-| 24-28 | Silent failures | Silent failures ARE in scope where they affect orchestrator semantics (e.g., `fetch_inter_diff` collapsing 5xx into "no diff"), but covered by check 9 (control-plane integrity) rather than item-by-item under 24-28. |
+| 24-28 | Silent failures | Silent failures ARE in scope where they affect orchestrator semantics (e.g., `fetch_inter_diff` collapsing 5xx into "no diff", or the dead `AIR_WIKI_PUSH_FAILED` detection in PR #41 that never fired), but covered by check 9 (control-plane integrity) rather than item-by-item under 24-28. |
 | 30-31 | Resource exhaustion (event listeners, connection pools) | Subset of 29; coverage above. |
