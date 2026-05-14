@@ -1,6 +1,6 @@
 # Project Glossary — Domain Terms
 
-Last updated: 2026-05-13
+Last updated: 2026-05-14
 
 | Term | Definition | Context |
 |---|---|---|
@@ -101,3 +101,7 @@ Last updated: 2026-05-13
 | `submit_review_verdict` | The GitHub API call that submits the formal `APPROVE` / `REQUEST_CHANGES` review verdict alongside the issue-comment with findings. Retries 422 once (closed-state race, mid-merge) before falling through to a structured run-failed comment (PR #54). | `managed/review.py` |
 | Reviewed-at footer | The trailing `Reviewed at: <40-char SHA>` line on every `## Code Review` comment. The footer-stripping regex must NOT use `\b` on the trailing colon (PR #67) — the colon-space boundary produces false negatives on certain comment shapes. | `managed/review.py` |
 | `[empty message]` placeholder | The exact literal string the Anthropic multi-agent runtime emits between tool-dispatch turns, filtered out of `coordinator_out` in `run_session` so the `\n## Code Review` partition anchor still works. Brittle exact-string match on undocumented SDK behaviour (PR #41 nit #3) — when the SDK changes the wording, the filter silently stops working. | `managed/review.py` |
+| pre-computation | The PR #46 design that runs `git blame` and `git log --since` once upstream in the driver and threads the digest into the coordinator user message, replacing per-specialist live blame fan-out. Caps controlled by `PRECOMP_FILE_LIMIT = 40`, `PRECOMP_BLAME_LINES = 5`, `PRECOMP_CHURN_MONTHS = 6`, `PRECOMP_HIGH_CHURN_THRESHOLD = 5`. Specialists fall back to live blame on overflow files (>40 changed). | `managed/review.py` |
+| `TERMINAL_SUCCESS` / `TERMINAL_SESSION_STATUSES` | Two frozen sets used by `run_session` for SSE/REST terminal-state detection. `TERMINAL_SUCCESS = {"end_turn", "stop_sequence", "max_tokens"}` classifies a stop-event as a clean termination; `TERMINAL_SESSION_STATUSES = {"idle", "terminated", "error"}` is the REST-side completion flag. The two sets together drive the REST polling fallback's exit condition. | `managed/review.py` |
+| agent-notification wrapper | The `<agent-notification>` XML envelope that the multi-agent runtime can wrap around tool/sub-agent output. Without unwrapping, the partition anchor `\n## Code Review` may not find the review body. PR #47 added the extractor so coordinator output is robust to wrapped vs. raw shapes. | `managed/review.py` |
+| coordinator regurgitation | The failure mode (svc-transcribe #37, observed v1.11.x) where the coordinator's TURN 3 emits a paraphrased / re-narrated version of the verifier verdict instead of forwarding it verbatim, breaking the strict-protocol contract. Root cause traced (PR #56–#59) to the coordinator having `read` / `grep` / `glob` tools enabled, letting it re-read source and freelance the response. PR #59 dropped tools to `bash` only, closing the cause. | `plugins/air/agents/coordinator.md` |

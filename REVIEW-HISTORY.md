@@ -1,7 +1,8 @@
 # Review History — Auto-generated from PR Comments
 
-Last generated: 2026-05-13
-PRs analyzed: 50 merged across history window (20 with review comments)
+Last generated: 2026-05-14
+Most recent scan: 30 PRs (#37–#69); 0 had new `## Code Review` comments since last run on 2026-05-13.
+Cumulative analysis window: 50 merged PRs (20 with review comments) — tables aggregate across history.
 
 ## Finding Frequency
 
@@ -104,3 +105,4 @@ PRs in the analysis window with **no review comments** (chore / version-bump / f
 Cross-checked Author Trends "Clean PRs" against REVIEW.md author-pattern counters:
 - VorobiovD's most recent reviewed PR (#51) added findings to "Aspirational comments and inaccurate-claim prose", "Flow routing gaps and symmetric-branch drift", "Fragile inline enumerations and hardcoded counts in prompts", and "Stale documentation references and metadata drift". Clean-PR streak remains 0 across all four. Consistent.
 - `Self-review author mismatch` remains archived (29 clean PRs since first occurrence, no recurrence).
+- Post-#51 PRs (#52–#69, 18 PRs) were release / docs / single-fix passes that did not solicit a review (no `## Code Review` comment posted by the bot or the author). They do not count toward the clean-PR streak under the author-pattern lifecycle, which scopes "clean" to *reviewed* PRs. The "last 0 PRs: 0 clean" counter on every active pattern remains correct: zero reviewed PRs have landed since the finding-producing PR (#51).
