@@ -1,6 +1,6 @@
 # Project Profile — air
 
-Last updated: 2026-05-14
+Last updated: 2026-05-22
 
 ## Overview
 
@@ -11,7 +11,7 @@ Last updated: 2026-05-14
 
 Both paths use the same 5 agent prompts, push to the same wiki, and read from the same `.air-meta.json` counter. Distributed via the Claude Code marketplace (`/plugin marketplace add VorobiovD/air` then `/plugin install air@air`); CI consumers reference the reusable workflow `VorobiovD/air/.github/workflows/managed-review.yml@main`.
 
-- **Version:** 1.12.6
+- **Version:** 1.13.0
 - **Author:** Dmytro Vorobiov
 - **Commands:** `/air:review` (PR review, self-review, re-review, respond), `/air:learn` (wiki cleanup + KAIROS history regeneration)
 
@@ -62,8 +62,12 @@ air/
 │   └── marketplace.json                   # Marketplace distribution
 ├── docs/
 │   ├── architecture.md                    # Architecture, decisions, roadmap
-│   ├── cost-optimization-plan.md          # Cost analysis + variants tested (Phase 1 multi-agent shipped in #41)
-│   └── improvement-roadmap.md             # Post-shipped phases: wall-time tracking, coordinator decomposition
+│   ├── external-commitments.md            # Outside-team requests/commitments involving air (Cowork, etc.)
+│   ├── improvement-roadmap.md             # Master roadmap (single source of truth, post-PR #73 consolidation)
+│   └── legacy/                            # Superseded planning docs preserved with banners pointing to master roadmap
+│       ├── air-expansion-plan.md          # Three-phase team-rollout + original Cowork plan
+│       ├── architecture-review.md         # Early architecture concerns (most addressed in v1.7+)
+│       └── cost-optimization-plan.md      # 14-variant cost matrix (Phase 1 shipped v1.11.0; Phase 2/3 deferred)
 ├── managed/                               # MANAGED AGENT (Anthropic cloud)
 │   ├── api.py                             # Shared helpers: get_headers, list_agents, find_environment, _paginate
 │   ├── setup.py                           # Creates/updates 5 specialist agents + air-coordinator
@@ -78,7 +82,7 @@ air/
 │   └── requirements.txt                   # anthropic>=0.93.0, requests>=2.28.0
 └── plugins/air/                           # CLI PLUGIN (Claude Code marketplace)
     ├── .claude-plugin/
-    │   └── plugin.json                    # Manifest (version source of truth — 1.12.6)
+    │   └── plugin.json                    # Manifest (version source of truth — 1.13.0)
     ├── README.md                          # Mirrors root README — drift-checked
     ├── agents/                            # 6 prompts (5 specialists/verifier + 1 coordinator)
     │   ├── code-reviewer.md               # Bugs, logic, design, comment compliance (model: opus)
@@ -157,7 +161,7 @@ Plugin distribution: push to `main`. Marketplace consumers receive updates autom
 ## Manifest Files
 
 Present:
-- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.12.6)
+- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.13.0)
 - `.claude-plugin/marketplace.json` — marketplace listing
 - `plugins/air/hooks/hooks.json` — Claude Code hook registration
 - `.release-please-config.json`, `.release-please-manifest.json` — release-please state
