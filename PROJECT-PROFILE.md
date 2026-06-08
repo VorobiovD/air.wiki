@@ -88,7 +88,7 @@ air/
 │   └── requirements.txt                   # anthropic>=0.93.0, requests>=2.28.0
 └── plugins/air/                           # CLI PLUGIN (Claude Code marketplace)
     ├── .claude-plugin/
-    │   └── plugin.json                    # Manifest (version source of truth — 1.23.0)
+    │   └── plugin.json                    # Manifest (version source of truth — 1.24.0)
     ├── README.md                          # Mirrors root README — drift-checked
     ├── agents/                            # 6 prompts (4 specialists + verifier + coordinator); solo prompt assembled programmatically in setup.py
     │   ├── code-reviewer.md               # Bugs, logic, design, comment compliance (model: opus)

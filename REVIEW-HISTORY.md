@@ -1,7 +1,7 @@
 # Review History — Auto-generated from PR Comments
 
 Last generated: 2026-06-08
-Most recent scan: 30 PRs (#97–#125); 5 had `## Code Review` comments (#104, #117, #119, #122, #124).
+Most recent scan: 30 PRs (#93–#125); 5 had `## Code Review` comments (#104, #117, #119, #122, #124).
 Cumulative analysis window: 100 merged PRs (27 with review comments) — tables aggregate across history.
 
 ## Finding Frequency
@@ -88,7 +88,7 @@ Cumulative analysis window: 100 merged PRs (27 with review comments) — tables 
 | #117 | 2026-06-05 | feat(managed): opt-in single-agent solo review mode (AIR_REVIEW_MODE) | VorobiovD | 7 | 1 | 2 |
 | #104 | 2026-06-03 | docs: correct Outcomes (grader loop, not telemetry) + storage sizing | VorobiovD | 4 | 0 | 1 |
 
-PRs in the analysis window with **no review comments** (chore / release / fix / docs passes that bypassed review): #125, #123, #121, #120, #118, #116, #115, #114, #113, #112, #111, #110, #109, #108, #107, #106, #105, #103, #102, #101, #100, #99, #98, #97.
+PRs in the analysis window with **no review comments** (chore / release / fix / docs passes that bypassed review): #125, #123, #121, #120, #118, #116, #115, #114, #113, #112, #111, #110, #109, #108, #107, #106, #105, #103, #102, #101, #100, #99, #98, #97, #93.
 
 **Open PR with review comment (not yet merged):** #126 ("feat(managed): promote fast-path — re-review sibling promotes instead of full re-read") — 9 findings, 0 blockers; will enter timeline after merge.
 
