@@ -1,6 +1,6 @@
 # Project Profile — air
 
-Last updated: 2026-06-07
+Last updated: 2026-06-08
 
 ## Overview
 
@@ -11,7 +11,7 @@ Last updated: 2026-06-07
 
 Both paths use the same 5 agent prompts, push to the same wiki, and read from the same `.air-meta.json` counter. Distributed via the Claude Code marketplace (`/plugin marketplace add VorobiovD/air` then `/plugin install air@air`); CI consumers reference the reusable workflow `VorobiovD/air/.github/workflows/managed-review.yml@main`.
 
-- **Version:** 1.22.0
+- **Version:** 1.23.0
 - **Author:** Dmytro Vorobiov
 - **Commands:** `/air:review` (PR review, self-review, re-review, respond), `/air:learn` (wiki cleanup + KAIROS history regeneration)
 
@@ -88,16 +88,15 @@ air/
 │   └── requirements.txt                   # anthropic>=0.93.0, requests>=2.28.0
 └── plugins/air/                           # CLI PLUGIN (Claude Code marketplace)
     ├── .claude-plugin/
-    │   └── plugin.json                    # Manifest (version source of truth — 1.13.0)
+    │   └── plugin.json                    # Manifest (version source of truth — 1.23.0)
     ├── README.md                          # Mirrors root README — drift-checked
-    ├── agents/                            # 7 prompts (5 specialists/verifier + 1 coordinator + 1 solo)
+    ├── agents/                            # 6 prompts (4 specialists + verifier + coordinator); solo prompt assembled programmatically in setup.py
     │   ├── code-reviewer.md               # Bugs, logic, design, comment compliance (model: opus)
     │   ├── security-auditor.md            # 31-item checklist + resource exhaustion (model: opus)
     │   ├── simplify.md                    # Code Reuse, Code Quality, Efficiency — read-only (model: sonnet)
     │   ├── git-history-reviewer.md        # Blame, churn, previous PR feedback (model: haiku)
     │   ├── review-verifier.md             # False positive filter, confidence scoring, 6 verdicts (model: sonnet)
-    │   ├── coordinator.md                 # Managed-only: 3-turn callable_agents protocol (model: sonnet, tools: bash)
-    │   └── solo-reviewer.md               # Managed-only: single merged-lens agent for AIR_REVIEW_MODE=solo|both (model: opus)
+    │   └── coordinator.md                 # Managed-only: 3-turn callable_agents protocol (model: sonnet, tools: bash)
     ├── commands/                          # CLI orchestration
     │   ├── review.md                      # Main 13-step pipeline (~1015 lines)
     │   ├── review-self.md                 # Self-review flow (--self / --full / --fix), extracted in v1.4
@@ -176,7 +175,7 @@ Plugin distribution: push to `main`. Marketplace consumers receive updates autom
 ## Manifest Files
 
 Present:
-- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.13.0)
+- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.23.0)
 - `.claude-plugin/marketplace.json` — marketplace listing
 - `plugins/air/hooks/hooks.json` — Claude Code hook registration
 - `.release-please-config.json`, `.release-please-manifest.json` — release-please state

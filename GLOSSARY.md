@@ -1,6 +1,6 @@
 # Project Glossary — Domain Terms
 
-Last updated: 2026-06-07, HEAD d29dc8d
+Last updated: 2026-06-08, HEAD e255981
 
 | Term | Definition | Context |
 |---|---|---|
@@ -122,3 +122,6 @@ Last updated: 2026-06-07, HEAD d29dc8d
 | fast mode | The `speed: fast` frontmatter flag on agent definitions (introduced v1.20.0, PR #74). Activates Anthropic's fast-throughput routing for Opus agents (`code-reviewer`, `security-auditor`). `parse_agent_speed` in `setup.py` reads the field and passes `{"id": model, "speed": "fast"}` to the API. CLI parser silently drops unknown YAML fields so no CLI side-effect. | `managed/setup.py`, `plugins/air/agents/{code-reviewer,security-auditor}.md` |
 | docs/external-commitments.md | A file that tracks outside-team requests/commitments involving air (e.g., Cowork plugin install-spec follow-through). Intentionally separated from the master roadmap so the internal roadmap stays scoped to air-team work. | `docs/external-commitments.md` |
 | master roadmap | `docs/improvement-roadmap.md` — the single source of truth for all air planning after the PR #73 consolidation. Previous planning docs (cost-optimization, air-expansion, architecture-review) were folded in with banners and preserved under `docs/legacy/`. | `docs/improvement-roadmap.md` |
+
+| auth preflight | Step added in `managed-review.yml` (PR #122) that issues `GET /repos/{REPO}` before the cooldown sleep and before any Anthropic session starts. Exits the job at $0 cost on HTTP 401/403/404 (missing, expired, or no-access token); passes through on 200 or 5xx (transient). Closes the spend-then-fail scenario on definitively-invalid tokens but does NOT catch partial-scope read-only tokens (HTTP 200 with `permissions.push == false`) — those still reach the session and fail at verdict-post time. | `.github/workflows/managed-review.yml` |
+| assemble_solo_prompt | Function in `managed/setup.py` that assembles the `air-solo-reviewer` system prompt programmatically by merging the 5 specialist agent prompts. No `solo-reviewer.md` file exists; the prompt is constructed at setup time from the same source files the full pipeline uses. | `managed/setup.py` |

@@ -1,17 +1,17 @@
 # Review History — Auto-generated from PR Comments
 
-Last generated: 2026-06-07
-Most recent scan: 30 PRs (#92–#121); 3 had `## Code Review` comments (#104, #117, #119).
-Cumulative analysis window: 97 merged PRs (25 with review comments) — tables aggregate across history.
+Last generated: 2026-06-08
+Most recent scan: 30 PRs (#92–#123); 4 had `## Code Review` comments (#104, #117, #119, #122).
+Cumulative analysis window: 99 merged PRs (26 with review comments) — tables aggregate across history.
 
 ## Finding Frequency
 
 | Finding pattern | Count | Last seen | PRs |
 |---|---|---|---|
-| Stale documentation / metadata after implementation changes | 69 | PR #117 | #117, #74, #70, #51, #41, #40, #39, #38, #36, #34, #33, #30, #28, #23, #22, #21, #20, #18, #14, #12, #11 |
+| Stale documentation / metadata after implementation changes | 70 | PR #122 | #122, #117, #74, #70, #51, #41, #40, #39, #38, #36, #34, #33, #30, #28, #23, #22, #21, #20, #18, #14, #12, #11 |
 | Symmetric-branch / flow-routing / bash↔Python path-parity / managed↔CLI parity gap | 49 | PR #119 | #119, #117, #74, #70, #51, #40, #39, #38, #33, #28, #23, #22, #21, #20, #18, #14, #12, #11 |
+| Aspirational / inaccurate prose (cost claims, docstring promises, comments overstating guarantees, stale rationale, dead signal-token detection, "no production credentials" + full secret inheritance, prompt-instruction "mirrors" claim that overstates parity, glob that replicates the miss the PR was meant to prevent, illustrative regex that doesn't cover the shapes it lists, untraceable quantitative claims, undocumented scope expansion, implementation gap vs. claimed scenario closure) | 44 | PR #122 | #122, #117, #104, #74, #70, #51, #41, #40, #39, #38, #34, #30, #28, #22, #21, #20, #14 |
 | Async lifecycle gap (gather error semantics, missing `wait_for`, signal/atexit cleanup, blocking call on event loop, `open_threads` decrement missing terminal events) | 41 | PR #117 | #117, #41, #40, #38, #27, #23, #14 |
-| Aspirational / inaccurate prose (cost claims, docstring promises, comments overstating guarantees, stale rationale, dead signal-token detection, "no production credentials" + full secret inheritance, prompt-instruction "mirrors" claim that overstates parity, glob that replicates the miss the PR was meant to prevent, illustrative regex that doesn't cover the shapes it lists, untraceable quantitative claims, undocumented scope expansion) | 43 | PR #117 | #117, #104, #74, #70, #51, #41, #40, #39, #38, #34, #30, #28, #22, #21, #20, #14 |
 | Hardcoded counts / pinned strings / shared regex duplicated across files (`claude-opus-4-7`, agent count, `## Code Review` / `BOT_REVIEW_PREFIXES`, `_PRIOR_STATUS_RE`, `CARRY_FORWARD_THRESHOLD`) | 32 | PR #51 | #51, #41, #40, #39, #38, #36, #28, #27, #23, #22, #21, #20, #14, #12 |
 | Untrusted input not escaped / not bounded / spoofable control-plane comment / new injection vector (`<pr-conversation>`, `<codex-findings>`) | 12 | PR #41 | #41, #40, #28, #23 |
 | API failure collapsed into "no data" with no operator signal (5xx / 404 / rate-limit / mid-pagination errors) | 12 | PR #119 | #119, #40, #39, #38, #30, #28, #20, #14 |
@@ -48,7 +48,7 @@ Cumulative analysis window: 97 merged PRs (25 with review comments) — tables a
 | `plugins/air/commands/learn.md` | 18 | #39, #22, #21, #11 |
 | `plugins/air/commands/review-self.md` | 20 | #40, #39, #21, #18 |
 | `plugins/air/commands/review-respond.md` | 16 | #70, #40, #33, #21, #18 |
-| `.github/workflows/managed-review.yml` | 19 | #51, #41, #38, #36, #33, #30, #23, #14 |
+| `.github/workflows/managed-review.yml` | 21 | #122, #51, #41, #38, #36, #33, #30, #23, #14 |
 | `.github/workflows/air-review.yml` | 3 | #41 |
 | `docs/architecture.md` | 25 | #70, #41, #40, #38, #36, #34, #33, #30, #23, #22, #21, #20 |
 | `docs/improvement-roadmap.md` | 9 | #104, #51 |
@@ -74,24 +74,34 @@ Cumulative analysis window: 97 merged PRs (25 with review comments) — tables a
 
 | Author | Total findings | Blockers | Clean PRs | PRs reviewed | Most common pattern |
 |---|---|---|---|---|---|
-| VorobiovD | 363 | 12 | 0 | 25 | Stale documentation / metadata sync |
+| VorobiovD | 365 | 12 | 0 | 26 | Stale documentation / metadata sync |
 
 ## Timeline
 
 | PR | Date | Title | Author | Findings | Blockers | Iterations |
 |---|---|---|---|---|---|---|
+| #122 | 2026-06-07 | feat(ci): auth preflight — fail $0 on a missing/expired/no-access review token | VorobiovD | 2 | 0 | 1 |
 | #119 | 2026-06-05 | feat(managed): deterministic store→wiki mirror render | VorobiovD | 11 | 0 | 2 |
-| #117 | 2026-06-05 | feat(managed): opt-in single-agent solo review mode (AIR_REVIEW_MODE) | VorobiovD | 11 | 1 | 2 |
+| #117 | 2026-06-05 | feat(managed): opt-in single-agent solo review mode (AIR_REVIEW_MODE) | VorobiovD | 7 | 1 | 2 |
 | #104 | 2026-06-03 | docs: correct Outcomes (grader loop, not telemetry) + storage sizing | VorobiovD | 4 | 0 | 1 |
 
-PRs in the analysis window with **no review comments** (chore / release / fix / docs passes that bypassed review): #121, #120, #118, #116, #115, #114, #113, #112, #111, #110, #109, #108, #107, #106, #105, #103, #102, #101, #100, #99, #98, #97, #96, #95, #94, #93, #92.
+PRs in the analysis window with **no review comments** (chore / release / fix / docs passes that bypassed review): #123, #121, #120, #118, #116, #115, #114, #113, #112, #111, #110, #109, #108, #107, #106, #105, #103, #102, #101, #100, #99, #98, #97, #96, #93, #92.
 
 Gap window (PRs #74–#91, merged between old scan window and current window): #74 had 1 code review (5 findings, 0 blockers; findings captured in cumulative tables above). PRs #75–#91 bypassed review. Note: PRs #80, #81, #86, #90, #92 appear in REVIEW.md author-pattern refs but have no `## Code Review` comments — those refs appear to have been written by the coordinator during a prior learn pass without a corresponding posted review; treated as non-reviewed for history purposes.
 
 ## Reconciliation
 
 Cross-checked Author Trends "Clean PRs" against REVIEW.md author-pattern counters:
-- VorobiovD's three highest-frequency active patterns all received new findings in the new window: "Flow routing gaps" (+8 across #74, #117, #119), "Stale documentation" (+2 across #74, #117), "Aspirational prose" (+5 across #74, #104, #117). "Fragile inline enumerations" had no new occurrences across #74, #104, #117, or #119 — clean-PR counter advances from 3 → 7 (REVIEW.md updated accordingly). Clean-PR streak remains 0 for all other active patterns; consistent with REVIEW.md "last 0 PRs: 0 clean".
-- `Self-review author mismatch` remains archived (29+ clean PRs since first occurrence, no recurrence).
-- PR #117 carried 1 blocker (solo mode posts binding verdict despite advisory-only documentation). Total lifetime blocker count: 11 → 12.
-- REVIEW.md contained author-pattern PR refs for #80, #81, #86, #90, #92 with no matching code review comments — those counters are accepted as-is per the no-remove rule; reconciliation note above.
+
+**PR #122 attribution:** "Aspirational comments and inaccurate-claim prose" (+1: commit claims to close spend-then-fail on no-access tokens, but partial-scope read-only tokens pass preflight and still spend on the session). Coordinator updated REVIEW.md at review time; counters carried forward here.
+
+**Clean-PR counter corrections (this pass):**
+- `Stale documentation references and metadata drift`: counter was at 0 after #117; PR #119 was reviewed and clean for this pattern — counter missed in prior pass; advancing to 2 (for #119 and #122). REVIEW.md updated.
+- `Flow routing gaps and symmetric-branch drift`: last finding #119, PR #122 reviewed and clean — counter advances from 0 to 1. REVIEW.md updated.
+- `Fragile inline enumerations and hardcoded counts`: counter was 7 after #119; PR #122 reviewed and clean — advances to 8; lifecycle threshold 5 crossed → marked **(declining)**. REVIEW.md updated.
+- `Self-review author mismatch` (archived): counter advances from 29 to 30. REVIEW.md updated.
+- `Aspirational comments and inaccurate-claim prose`: PR #122 had a finding → clean counter remains 0.
+
+**Blocker count:** No new blockers in PR #122. Lifetime total: 12 (unchanged).
+
+**PR #124 note:** PR #124 ("feat(prompts): safe cost/quality fixes from the 06-07 review audit") is open (not merged) but the coordinator reviewed and added findings to REVIEW.md's "Aspirational comments" refs (#124 entry). Not counted in merged-PR history; will be included in the next scan window after merge.
