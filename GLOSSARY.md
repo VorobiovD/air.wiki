@@ -1,6 +1,6 @@
 # Project Glossary — Domain Terms
 
-Last updated: 2026-06-08, HEAD e255981
+Last updated: 2026-06-08, HEAD 15cd20d
 
 | Term | Definition | Context |
 |---|---|---|
@@ -125,3 +125,4 @@ Last updated: 2026-06-08, HEAD e255981
 
 | auth preflight | Step added in `managed-review.yml` (PR #122) that issues `GET /repos/{REPO}` before the cooldown sleep and before any Anthropic session starts. Exits the job at $0 cost on HTTP 401/403/404 (missing, expired, or no-access token); passes through on 200 or 5xx (transient). Closes the spend-then-fail scenario on definitively-invalid tokens but does NOT catch partial-scope read-only tokens (HTTP 200 with `permissions.push == false`) — those still reach the session and fail at verdict-post time. | `.github/workflows/managed-review.yml` |
 | assemble_solo_prompt | Function in `managed/setup.py` that assembles the `air-solo-reviewer` system prompt programmatically by merging the 5 specialist agent prompts. No `solo-reviewer.md` file exists; the prompt is constructed at setup time from the same source files the full pipeline uses. | `managed/setup.py` |
+| severity floor | A per-finding-type minimum severity assigned by `security-auditor.md` (added PR #124). Prevents the auditor from classifying certain high-risk finding types below the floor regardless of mitigating context. The verifier retains authority to drop false positives; the floor only constrains the auditor's own initial classification, not the final verdict. | `plugins/air/agents/security-auditor.md` |

@@ -1,6 +1,6 @@
 # Project Profile — air
 
-Last updated: 2026-06-08
+Last updated: 2026-06-08, HEAD 15cd20d
 
 ## Overview
 
@@ -11,7 +11,7 @@ Last updated: 2026-06-08
 
 Both paths use the same 5 agent prompts, push to the same wiki, and read from the same `.air-meta.json` counter. Distributed via the Claude Code marketplace (`/plugin marketplace add VorobiovD/air` then `/plugin install air@air`); CI consumers reference the reusable workflow `VorobiovD/air/.github/workflows/managed-review.yml@main`.
 
-- **Version:** 1.23.0
+- **Version:** 1.24.0
 - **Author:** Dmytro Vorobiov
 - **Commands:** `/air:review` (PR review, self-review, re-review, respond), `/air:learn` (wiki cleanup + KAIROS history regeneration)
 
@@ -175,7 +175,7 @@ Plugin distribution: push to `main`. Marketplace consumers receive updates autom
 ## Manifest Files
 
 Present:
-- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.23.0)
+- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.24.0)
 - `.claude-plugin/marketplace.json` — marketplace listing
 - `plugins/air/hooks/hooks.json` — Claude Code hook registration
 - `.release-please-config.json`, `.release-please-manifest.json` — release-please state
