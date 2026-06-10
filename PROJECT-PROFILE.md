@@ -1,6 +1,6 @@
 # Project Profile — air
 
-Last updated: 2026-06-08, HEAD 15cd20d
+Last updated: 2026-06-10
 
 ## Overview
 
@@ -11,7 +11,7 @@ Last updated: 2026-06-08, HEAD 15cd20d
 
 Both paths use the same 5 agent prompts, push to the same wiki, and read from the same `.air-meta.json` counter. Distributed via the Claude Code marketplace (`/plugin marketplace add VorobiovD/air` then `/plugin install air@air`); CI consumers reference the reusable workflow `VorobiovD/air/.github/workflows/managed-review.yml@main`.
 
-- **Version:** 1.24.0
+- **Version:** 1.29.0
 - **Author:** Dmytro Vorobiov
 - **Commands:** `/air:review` (PR review, self-review, re-review, respond), `/air:learn` (wiki cleanup + KAIROS history regeneration)
 
@@ -71,7 +71,11 @@ air/
 ├── managed/                               # MANAGED AGENT (Anthropic cloud)
 │   ├── api.py                             # Shared helpers: get_headers, list_agents, find_environment, _paginate
 │   ├── setup.py                           # Creates/updates 5 specialist agents + air-coordinator
-│   ├── review.py                          # Driver: prep + codex (Pattern B) + single air-coordinator session, signal-handled cleanup, SSE/REST event-stream race recovery
+│   ├── review.py                          # Driver: prep + codex (Pattern B) + single air-coordinator session, signal-handled cleanup, SSE/REST event-stream race recovery; re-exports from submodules for backward compat
+│   ├── github_client.py                   # GitHub API helpers: _gh_request, _github_paginate, fetch_pr_diff, fetch_inter_diff, apply_diff_hygiene, submit_review_verdict, build_conversation_block
+│   ├── verdict.py                         # Verdict parsing: extract_review_body, should_request_changes, count_blockers, extract_reviewed_at_sha, _backfill_verdict_if_missing
+│   ├── session_runner.py                  # Anthropic session lifecycle: run_session, _list_events_paged, SSE/REST race recovery, LIVE_SESSIONS, TERMINAL_SUCCESS, TERMINAL_SESSION_STATUSES
+│   ├── prompts.py                         # Prompt assembly: build_pr_context, verifier_task template, format_prior_statuses_block
 │   ├── learn.py                           # Triggers wiki maintenance sessions; calls meta.py reset
 │   ├── memory_store.py                    # Per-repo memory-store helpers (list/read/write memories); source-of-truth for store-backed repos
 │   ├── migrate_wiki_to_store.py           # One-shot idempotent migration: git wiki → memory store
@@ -82,19 +86,25 @@ air/
 │   ├── test-parallel.py                   # Smoke test for parallel sub-agent execution
 │   ├── test-render.py                     # Smoke test for render_store_to_wiki
 │   ├── test-extract.py                    # Smoke test for migrate_wiki_to_store extraction
+│   ├── test-promote-fastpath.py           # Unit tests for _detect_promote_fastpath, overlap gate, build_pr_context provenance
+│   ├── test-ui-scope.py                   # Unit tests for _diff_touches_ui, _path_is_ui, _user_facing_copy_globs, _parse_copy_paths_section
+│   ├── test-reliability.py                # Tests for _backfill_verdict_if_missing, _list_events_paged, PartialPageError paths
+│   ├── test-verdict.py                    # Tests for verdict extraction, footer regex, should_request_changes
+│   ├── test-cost-wins.py                  # Tests for apply_diff_hygiene, _should_stub, _stub_decision, byte-cap invariants
 │   ├── prompts/
 │   │   └── learn-orchestrator.md          # Learn pipeline for cloud (single-agent flow)
 │   ├── README.md                          # Per-org setup, secrets, optional Codex
 │   └── requirements.txt                   # anthropic>=0.93.0, requests>=2.28.0
 └── plugins/air/                           # CLI PLUGIN (Claude Code marketplace)
     ├── .claude-plugin/
-    │   └── plugin.json                    # Manifest (version source of truth — 1.24.0)
+    │   └── plugin.json                    # Manifest (version source of truth — 1.29.0)
     ├── README.md                          # Mirrors root README — drift-checked
-    ├── agents/                            # 6 prompts (4 specialists + verifier + coordinator); solo prompt assembled programmatically in setup.py
+    ├── agents/                            # 7 prompts (5 specialists + verifier + coordinator); solo prompt assembled programmatically in setup.py
     │   ├── code-reviewer.md               # Bugs, logic, design, comment compliance (model: opus)
     │   ├── security-auditor.md            # 31-item checklist + resource exhaustion (model: opus)
     │   ├── simplify.md                    # Code Reuse, Code Quality, Efficiency — read-only (model: sonnet)
     │   ├── git-history-reviewer.md        # Blame, churn, previous PR feedback (model: haiku)
+    │   ├── ui-copy-reviewer.md            # UI/copy/a11y reviewer; conditional dispatch on user-facing diffs (model: sonnet)
     │   ├── review-verifier.md             # False positive filter, confidence scoring, 6 verdicts (model: sonnet)
     │   └── coordinator.md                 # Managed-only: 3-turn callable_agents protocol (model: sonnet, tools: bash)
     ├── commands/                          # CLI orchestration
@@ -128,7 +138,11 @@ air/
 | CLI Self-Review | `plugins/air/commands/review-self.md` | `--self` / `--full` / `--fix` modes — local diff or full-codebase audit, output to console |
 | CLI Respond | `plugins/air/commands/review-respond.md` | `--respond` mode — auto-classify findings as fixed/disputed/acknowledged from local commits |
 | CLI Learn | `plugins/air/commands/learn.md` | Wiki cleanup + KAIROS history + counter reset |
-| Managed Driver | `managed/review.py` | Upstream prep (PR fetch, state gates, build context, codex Pattern B) + single coordinator session (or solo session if `AIR_REVIEW_MODE=solo`) + post comment + verdict; signal/atexit cleanup; SSE/REST event-stream race recovery; billing-aware structured fallback |
+| Managed Driver | `managed/review.py` (re-exports from submodules) | Upstream prep (PR fetch, state gates, build context, codex Pattern B) + single coordinator session (or solo session if `AIR_REVIEW_MODE=solo`) + post comment + verdict; signal/atexit cleanup; SSE/REST event-stream race recovery; billing-aware structured fallback |
+| GitHub Client | `managed/github_client.py` | All GitHub API I/O: `_gh_request` (retry + timeout), `_github_paginate`, `fetch_pr_diff`, `fetch_inter_diff`, `apply_diff_hygiene`, `submit_review_verdict`, `build_conversation_block`. Extracted from `review.py` in PR #142. |
+| Verdict Parser | `managed/verdict.py` | Verdict extraction and classification: `extract_review_body`, `should_request_changes`, `count_blockers`, `extract_reviewed_at_sha`, `_backfill_verdict_if_missing`. Footer regex anchored on literal phrase (not `\b`). |
+| Session Runner | `managed/session_runner.py` | Anthropic session lifecycle: `run_session`, `_list_events_paged`, SSE quiet→REST drain, `StopAsyncIteration`→REST polling fallback, `LIVE_SESSIONS`, terminal-state constants. |
+| Prompts | `managed/prompts.py` | Prompt assembly: `build_pr_context`, verifier_task template, `format_prior_statuses_block`. |
 | Managed Learn | `managed/learn.py` | Cloud-side wiki maintenance trigger; resets `.air-meta.json` post-run |
 | Managed Setup | `managed/setup.py` | Creates/updates 5 specialist agents + air-coordinator + (conditional) air-solo-reviewer from the same prompts |
 | Memory Store | `managed/memory_store.py` | Per-repo Anthropic memory-store helpers (list/read/write memories); source of truth for store-backed repos |
@@ -140,6 +154,7 @@ air/
 | Security Auditor | `plugins/air/agents/security-auditor.md` | 31-item security checklist + resource exhaustion (Opus) |
 | Simplify | `plugins/air/agents/simplify.md` | Code Reuse, Code Quality, Efficiency — 3 dimensions, read-only (Sonnet) |
 | Git History Reviewer | `plugins/air/agents/git-history-reviewer.md` | Blame, churn, recurring issues (Haiku since PR #46) |
+| UI Copy Reviewer | `plugins/air/agents/ui-copy-reviewer.md` | UI/copy/a11y review for user-facing diffs; conditional dispatch via `_diff_touches_ui` (Sonnet); CLI/TUI opt-in via PROJECT-PROFILE `## User-Facing Copy Paths` section (PR #130, PR #134) |
 | Review Verifier | `plugins/air/agents/review-verifier.md` | False-positive filter, confidence score, 6-verdict classification (Sonnet since PR #46) |
 | Codex (optional) | external (`codex-companion.mjs` / `codex review --base <sha>`) | GPT-5.4 second-opinion specialist; managed runs Pattern B (GHA-side, sequential before coordinator) with narrow env + html.escape on output |
 | Drift Hook | `plugins/air/hooks/pre-commit-drift.py` + `builtin-checks.sh` | Pre-commit guard against doc/version drift; runs `.air-checks.sh` if present, plus built-in version-mirror checks |
@@ -150,7 +165,7 @@ air/
 ## Test Locations
 
 - **Pytest (CI-run)**: `plugins/air/lib/tests/test_meta.py` (trigger branches, JSON evolution, boundary values), `plugins/air/lib/tests/test_meta_store.py` (memory-store-backed meta), `plugins/air/lib/tests/test_pattern_lifecycle.py` (lifecycle counter mechanics), `plugins/air/lib/tests/test_wiki_git.py` (clone, `commit_meta` retry, identity config), `plugins/air/lib/tests/test_pr_conversation.py` (bot-self filtering, anchored-prefix matching, prompt-injection regression for smuggled `</conv-comment>`, body truncation, 100-entry cap). Wired through `.github/workflows/air-lib-tests.yml`.
-- **Manual smoke tests** (`managed/`): `test-session.py` (9-test API verification), `test-learn.py` (wiki round-trip), `test-parallel.py` (parallel sub-agent execution — also doubles as readiness probe for the `callable_agents` runtime).
+- **Manual smoke tests** (`managed/`): `test-session.py` (9-test API verification), `test-learn.py` (wiki round-trip), `test-parallel.py` (parallel sub-agent execution — also doubles as readiness probe for the `callable_agents` runtime), `test-promote-fastpath.py` (overlap gate + provenance), `test-ui-scope.py` (_diff_touches_ui, _path_is_ui, glob parsing), `test-reliability.py` (backfill, _list_events_paged, PartialPageError), `test-verdict.py` (extraction, footer regex), `test-cost-wins.py` (apply_diff_hygiene, _should_stub, byte-cap invariants). Note: managed test files are **not** run by any CI job — manual-run only; `air-lib-tests.yml` covers only `plugins/air/lib/tests/`.
 - **Dogfooding**: `air-review.yml` runs the managed reviewer on this repo's own PRs (gated on `review_requested` + `requested_reviewer.login == 'air-machine'` to keep cost predictable).
 
 No live `/air:review` integration tests — testing is dogfood-driven (run on PRs, observe).
