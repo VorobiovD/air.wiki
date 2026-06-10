@@ -57,6 +57,7 @@ air/
 │       ├── managed-review.yml             # Reusable Action consumed by team repos
 │       ├── air-review.yml                 # Dogfood caller for this repo (review_requested + air-machine)
 │       ├── air-lib-tests.yml              # pytest CI for plugins/air/lib/
+│       ├── managed-tests.yml              # pytest CI for managed/ (network-free suites; added PR #146)
 │       └── release-please.yml             # Automated version bump + tag + release
 ├── .claude-plugin/
 │   └── marketplace.json                   # Marketplace distribution
@@ -108,10 +109,10 @@ air/
     │   ├── review-verifier.md             # False positive filter, confidence scoring, 6 verdicts (model: sonnet)
     │   └── coordinator.md                 # Managed-only: 3-turn callable_agents protocol (model: sonnet, tools: bash)
     ├── commands/                          # CLI orchestration
-    │   ├── review.md                      # Main 13-step pipeline (~1015 lines)
+    │   ├── review.md                      # Main 13-step pipeline (~1077 lines)
     │   ├── review-self.md                 # Self-review flow (--self / --full / --fix), extracted in v1.4
     │   ├── review-respond.md              # Respond flow (--respond), extracted in v1.4
-    │   ├── learn.md                       # Wiki maintenance + KAIROS history (~449 lines)
+    │   ├── learn.md                       # Wiki maintenance + KAIROS history (~477 lines)
     │   └── platform-gitlab.md             # GitLab CLI/API field mappings (reference)
     ├── hooks/                             # Pre-commit drift-check hook (v1.6.0+)
     │   ├── hooks.json                     # PreToolUse registration on Bash
@@ -165,7 +166,8 @@ air/
 ## Test Locations
 
 - **Pytest (CI-run)**: `plugins/air/lib/tests/test_meta.py` (trigger branches, JSON evolution, boundary values), `plugins/air/lib/tests/test_meta_store.py` (memory-store-backed meta), `plugins/air/lib/tests/test_pattern_lifecycle.py` (lifecycle counter mechanics), `plugins/air/lib/tests/test_wiki_git.py` (clone, `commit_meta` retry, identity config), `plugins/air/lib/tests/test_pr_conversation.py` (bot-self filtering, anchored-prefix matching, prompt-injection regression for smuggled `</conv-comment>`, body truncation, 100-entry cap). Wired through `.github/workflows/air-lib-tests.yml`.
-- **Manual smoke tests** (`managed/`): `test-session.py` (9-test API verification), `test-learn.py` (wiki round-trip), `test-parallel.py` (parallel sub-agent execution — also doubles as readiness probe for the `callable_agents` runtime), `test-promote-fastpath.py` (overlap gate + provenance), `test-ui-scope.py` (_diff_touches_ui, _path_is_ui, glob parsing), `test-reliability.py` (backfill, _list_events_paged, PartialPageError), `test-verdict.py` (extraction, footer regex), `test-cost-wins.py` (apply_diff_hygiene, _should_stub, byte-cap invariants). Note: managed test files are **not** run by any CI job — manual-run only; `air-lib-tests.yml` covers only `plugins/air/lib/tests/`.
+- **Pytest (CI-run, `managed/`)**: `managed-tests.yml` (added PR #146) runs the network-free managed suites on PRs touching `managed/**`: `test-extract.py`, `test-ui-scope.py`, `test-promote-fastpath.py`, `test-render.py`, `test-reliability.py`, `test-verdict.py`, `test-cost-wins.py`. Requires `managed/requirements.txt` installed; Python 3.12. No live API calls — all seams are mocked.
+- **Manual smoke tests** (`managed/`): `test-session.py` (9-test API verification), `test-learn.py` (wiki round-trip), `test-parallel.py` (parallel sub-agent execution — also doubles as readiness probe for the `callable_agents` runtime). These make live API calls and require `AIR_BOT_TOKEN` / a live Anthropic endpoint — manual-run only.
 - **Dogfooding**: `air-review.yml` runs the managed reviewer on this repo's own PRs (gated on `review_requested` + `requested_reviewer.login == 'air-machine'` to keep cost predictable).
 
 No live `/air:review` integration tests — testing is dogfood-driven (run on PRs, observe).
@@ -177,6 +179,7 @@ No live `/air:review` integration tests — testing is dogfood-driven (run on PR
 | `managed-review.yml` | Reusable workflow consumed by other repos via `uses:` — runs `managed/review.py` against an open PR; concurrency group falls through to `github.run_id` for empty `pr_number` inputs (PR #51); `cancel-in-progress: true` (verdict-mid-flight window documented inline) |
 | `air-review.yml` | Dogfood caller (PR + workflow_dispatch with `pr_number` / `closed` string inputs); review-requested gate filters to the `air-machine` reviewer |
 | `air-lib-tests.yml` | Pytest CI for `plugins/air/lib/` on PRs touching `lib/**` |
+| `managed-tests.yml` | Pytest CI for network-free `managed/test-*.py` suites on PRs touching `managed/**`; Python 3.12, no secrets needed (added PR #146) |
 | `release-please.yml` | release-please-action: opens release PR on every push to main; merging that PR tags + creates a GitHub Release |
 
 Plugin distribution: push to `main`. Marketplace consumers receive updates automatically. Managed-agent consumers reference `@main` (or pin to a release SHA) in their workflow `uses:`.
@@ -190,7 +193,7 @@ Plugin distribution: push to `main`. Marketplace consumers receive updates autom
 ## Manifest Files
 
 Present:
-- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.24.0)
+- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.29.0)
 - `.claude-plugin/marketplace.json` — marketplace listing
 - `plugins/air/hooks/hooks.json` — Claude Code hook registration
 - `.release-please-config.json`, `.release-please-manifest.json` — release-please state

@@ -102,7 +102,7 @@ Cumulative analysis window: ~117 merged PRs (34 with review comments) — tables
 
 PRs in the analysis window with **no review comments** (chore / release / ci / docs passes that bypassed review): #144, #141, #140, #139, #138, #137, #135, #132, #129, #128, #127, #125, #123, #121, #120, #118, #116, #114.
 
-**Open PR with review comment (not yet merged):** #147 ("feat(managed): overlap codex with precomp + parallel blame/churn") — 5 findings, 1 blocker (codex task never actually overlaps; overlapped metric reports false savings); will enter timeline after merge.
+**Open PR with review comment (not yet merged):** #147 ("feat(managed): overlap codex with precomp + parallel blame/churn") — 6 findings initial review, 1 blocker (codex `create_task` lazy start — no actual overlap; `overlapped` metric reports false savings); 2 re-review rounds completed. Blocker resolved via `_start_codex_task` with `sleep(0)` + `asyncio.to_thread`. Latest state: 1 new low remaining (codex wall-clock budget not actively enforced during overlap window; practical impact is cost-only, not correctness). Will enter timeline after merge.
 
 Note: #133 is a synthetic test fixture ("DO NOT MERGE") — not a real PR, excluded from all counts.
 
