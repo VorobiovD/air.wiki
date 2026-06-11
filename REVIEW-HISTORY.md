@@ -103,7 +103,9 @@ Cumulative analysis window: ~118 merged PRs (35 with review comments) — tables
 
 PRs in the analysis window with **no review comments** (chore / release / ci / docs passes that bypassed review): #144, #141, #140, #139, #138, #137, #135, #132, #129, #128, #127, #125, #123, #121, #120, #118, #116, #114.
 
-**Open PR with review comment (not yet merged):** #149 ("fix(managed): A/B-surfaced fixes — watchdog attribution, capped-overlap guard, UI fail-open") — 1 finding (medium): UI fail-open guard applied to unreachable `_diff_touches_ui` helper; production `run_review` dispatch unchanged. Maps to: flow-routing gap (fix added to dead code path, not the live inline gate). Will enter timeline after merge.
+**Open PRs with review comments (not yet merged):**
+- **#149** ("fix(managed): A/B-surfaced fixes — watchdog attribution, capped-overlap guard, UI fail-open") — 3 findings, 0 blockers: 1 medium (UI fail-open guard applied to dead `_diff_touches_ui` helper; production inline dispatch in `run_review` unaffected), 1 low (residual cap gap + inaccurate test comment overstating precomp path reliability), 1 low (stale dispatch comment + README omission). Will enter timeline after merge.
+- **#148** ("feat(managed): multiagent workspace-handoff behind AIR_MULTIAGENT") — 9 findings, 1 blocker (heredoc delimiter collision in TURN 0 bash template allows shell injection via PR content containing a bare `AIR_CTX_EOF` line). Additional: 2 medium (TURN 0 idle races drain-loop terminal condition; solo+MA creates `air-coordinator-ma` unconditionally ignoring `AIR_REVIEW_MODE`), 5 low/nit. Will enter timeline after merge.
 
 Note: #133 is a synthetic test fixture ("DO NOT MERGE") — not a real PR, excluded from all counts.
 
@@ -123,3 +125,5 @@ Cross-checked Author Trends "Clean PRs" against REVIEW.md author-pattern counter
 - `Stale documentation references and metadata drift`: findings in #147 → clean counter remains 0.
 - `Fragile inline enumerations and hardcoded counts in prompts` (archived): no hardcoded-count-in-prompt finding in #147 → counter advances from 17 to **18 clean**. REVIEW.md updated.
 - `Self-review author mismatch` (archived): no finding in #147 → counter advances from 39 to **40 clean**. REVIEW.md updated.
+
+**Open-PR pre-capture (this pass):** REVIEW.md author-pattern counters updated with pre-merge findings from open PRs #148 and #149 (standard practice — patterns are tracked on review, not on merge). Aspirational bumped to 45x (+#147×2 for initial and re-review NEW-2, +#148, +#149); Stale doc bumped to 53x (+#147 for README wording, +#148 for architecture.md, +#149 for dispatch comment/README); Flow routing bumped to 44x (+#148 for solo+MA condition gap). Common Findings: heredoc delimiter collision note added to "Untrusted input" pattern from PR #148 blocker #1.
