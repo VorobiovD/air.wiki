@@ -1,6 +1,6 @@
 # Project Profile — air
 
-Last updated: 2026-06-10
+Last updated: 2026-06-11
 
 ## Overview
 
@@ -35,7 +35,7 @@ No Go, TypeScript, Terraform, SAM, Docker, or compiled code. The Python in `plug
 - **GitHub Wiki** — pattern storage (REVIEW.md, REVIEW-HISTORY.md, PROJECT-PROFILE.md, GLOSSARY.md, ACCEPTED-PATTERNS.md, SEVERITY-CALIBRATION.md, plus `.air-meta.json` for the shared trigger counter)
 - **GitHub Actions** — `managed-review.yml` (reusable, consumed by other repos), `air-review.yml` (dogfood, gated on `review_requested` + `requested_reviewer.login == 'air-machine'`), `air-lib-tests.yml` (pytest CI for `plugins/air/lib/`), `release-please.yml` (automated tag + release on version bumps)
 - **release-please** — `googleapis/release-please-action` for automated version bumps and changelog generation; `extra-files` list defines the version-mirror set
-- **Codex plugin** (optional, opt-in `--no-codex` to disable) — GPT-5.4 second-opinion reviewer; called via `codex-companion.mjs` for CLI; for managed, runs as a GHA-side `codex review --base <sha>` subprocess before the coordinator session, with a narrow `env={PATH, HOME, USER, TERM, LANG}` (PR #41) and output that is `html.escape`-d + length-capped before being threaded into the coordinator user message inside `<codex-findings>`
+- **Codex plugin** (optional, opt-in `--no-codex` to disable) — GPT-5.4 second-opinion reviewer; called via `codex-companion.mjs` for CLI; for managed, launched via `_start_codex_task` (PR #147) as a background task that overlaps with precomp and store I/O using `asyncio.to_thread`, with a narrow `env={PATH, HOME, USER, TERM, LANG}` (PR #41) and output that is `html.escape`-d + length-capped before being threaded into the coordinator user message inside `<codex-findings>`
 
 ## Project Structure
 
@@ -92,6 +92,7 @@ air/
 │   ├── test-reliability.py                # Tests for _backfill_verdict_if_missing, _list_events_paged, PartialPageError paths
 │   ├── test-verdict.py                    # Tests for verdict extraction, footer regex, should_request_changes
 │   ├── test-cost-wins.py                  # Tests for apply_diff_hygiene, _should_stub, _stub_decision, byte-cap invariants
+│   ├── test-precomp.py                    # Tests for parallel blame/churn (S2) and codex-overlap orchestration (S1); 9 S2 + 3 S1 cases
 │   ├── prompts/
 │   │   └── learn-orchestrator.md          # Learn pipeline for cloud (single-agent flow)
 │   ├── README.md                          # Per-org setup, secrets, optional Codex
@@ -157,7 +158,7 @@ air/
 | Git History Reviewer | `plugins/air/agents/git-history-reviewer.md` | Blame, churn, recurring issues (Haiku since PR #46) |
 | UI Copy Reviewer | `plugins/air/agents/ui-copy-reviewer.md` | UI/copy/a11y review for user-facing diffs; conditional dispatch via `_diff_touches_ui` (Sonnet); CLI/TUI opt-in via PROJECT-PROFILE `## User-Facing Copy Paths` section (PR #130, PR #134) |
 | Review Verifier | `plugins/air/agents/review-verifier.md` | False-positive filter, confidence score, 6-verdict classification (Sonnet since PR #46) |
-| Codex (optional) | external (`codex-companion.mjs` / `codex review --base <sha>`) | GPT-5.4 second-opinion specialist; managed runs Pattern B (GHA-side, sequential before coordinator) with narrow env + html.escape on output |
+| Codex (optional) | external (`codex-companion.mjs` / `codex review --base <sha>`) | GPT-5.4 second-opinion specialist; managed launches via `_start_codex_task` (PR #147) overlapping with precomp/store I/O via `asyncio.to_thread`; narrow env + html.escape on output |
 | Drift Hook | `plugins/air/hooks/pre-commit-drift.py` + `builtin-checks.sh` | Pre-commit guard against doc/version drift; runs `.air-checks.sh` if present, plus built-in version-mirror checks |
 | Wiki/Meta Helpers | `plugins/air/lib/meta.py`, `plugins/air/lib/wiki_git.py` | Counter logic (threshold: 15 reviews / 14 days), wiki clone/push with `pull --rebase` retry, token redaction in error logs |
 | Pattern Lifecycle | `plugins/air/lib/pattern_lifecycle.py` | Deterministic author-pattern counter mechanics (strengthen, clean-counter advance, decline, archive) without LLM judgment; shared by `pattern_writer.py` and future CLI path |
@@ -166,7 +167,7 @@ air/
 ## Test Locations
 
 - **Pytest (CI-run)**: `plugins/air/lib/tests/test_meta.py` (trigger branches, JSON evolution, boundary values), `plugins/air/lib/tests/test_meta_store.py` (memory-store-backed meta), `plugins/air/lib/tests/test_pattern_lifecycle.py` (lifecycle counter mechanics), `plugins/air/lib/tests/test_wiki_git.py` (clone, `commit_meta` retry, identity config), `plugins/air/lib/tests/test_pr_conversation.py` (bot-self filtering, anchored-prefix matching, prompt-injection regression for smuggled `</conv-comment>`, body truncation, 100-entry cap). Wired through `.github/workflows/air-lib-tests.yml`.
-- **Pytest (CI-run, `managed/`)**: `managed-tests.yml` (added PR #146) runs the network-free managed suites on PRs touching `managed/**`: `test-extract.py`, `test-ui-scope.py`, `test-promote-fastpath.py`, `test-render.py`, `test-reliability.py`, `test-verdict.py`, `test-cost-wins.py`. Requires `managed/requirements.txt` installed; Python 3.12. No live API calls — all seams are mocked.
+- **Pytest (CI-run, `managed/`)**: `managed-tests.yml` (added PR #146) runs the network-free managed suites on PRs touching `managed/**`: `test-extract.py`, `test-ui-scope.py`, `test-promote-fastpath.py`, `test-render.py`, `test-reliability.py`, `test-verdict.py`, `test-cost-wins.py`, `test-precomp.py` (added PR #147). Requires `managed/requirements.txt` installed; Python 3.12. No live API calls — all seams are mocked.
 - **Manual smoke tests** (`managed/`): `test-session.py` (9-test API verification), `test-learn.py` (wiki round-trip), `test-parallel.py` (parallel sub-agent execution — also doubles as readiness probe for the `callable_agents` runtime). These make live API calls and require `AIR_BOT_TOKEN` / a live Anthropic endpoint — manual-run only.
 - **Dogfooding**: `air-review.yml` runs the managed reviewer on this repo's own PRs (gated on `review_requested` + `requested_reviewer.login == 'air-machine'` to keep cost predictable).
 

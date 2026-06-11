@@ -1,6 +1,6 @@
 # Project Glossary — Domain Terms
 
-Last updated: 2026-06-10
+Last updated: 2026-06-11
 
 | Term | Definition | Context |
 |---|---|---|
@@ -134,6 +134,7 @@ Last updated: 2026-06-10
 | `AIR_DIFF_MAX_BYTES` | Env var controlling the byte cap in `apply_diff_hygiene` (default 500 KB). Documented in `CLAUDE.md` and `managed/README.md`. Setting it below the stub-marker size renders every review empty; treat as an operator safety knob. | `managed/github_client.py` |
 | `CONVERSATION_MAX_ENTRIES` | Module-level constant (currently `30`) controlling how many PR conversation entries are passed to the coordinator. Overrides `pr_conversation.py`'s `DEFAULT_MAX_ENTRIES = 100` for cost control. Managed-only; the CLI bash path still defaults to 100. Documented in `CLAUDE.md` and `managed/README.md`. | `managed/review.py` |
 | `CODEX_RE_REVIEW_MIN_LINES` | Module-level constant controlling the minimum number of changed inter-diff lines required to run Codex on a re-review. Below this threshold, Codex is skipped (`_codex_skip_tiny_delta` returns `True`). Skip fires only when the diff contains no truncation marker; if the diff was capped, Codex still runs. | `managed/review.py` |
+| `_start_codex_task` | Function (PR #147) that launches the Codex subprocess as a background asyncio task using `create_task` + `await asyncio.sleep(0)` to guarantee the OS process is spawned before returning. Returns `(task, launch_monotonic)`. Precomp and store SDK calls then run via `asyncio.to_thread` so the event loop stays free to drain codex's stdout/stderr pipes during that window. **Python 3.12+ note:** the `sleep(0)` start-guarantee relies on `asyncio.wait_for` awaiting the inner coroutine inline; on Python ≤3.11, `wait_for` wraps it in its own task and the guarantee is not met — docstring acknowledges the version coupling. | `managed/review.py` |
 | `_codex_skip_tiny_delta` | Function that returns `True` when the inter-diff is below `CODEX_RE_REVIEW_MIN_LINES` AND contains no `DIFF_TRUNCATION_MARKER`. The truncation-marker guard ensures Codex is not skipped when the diff was capped (content in omitted segments might need supply-chain review). | `managed/review.py` |
 | `_should_stub` / `_stub_decision` | Functions in `github_client.py` that decide whether a file segment should be replaced by a one-line count marker. A file is stubbed if it matches `_GENERATED_BASENAMES` or `_GENERATED_PREFIXES` AND at least one manifest sibling (e.g., `package.json` alongside `package-lock.json`) appears in the diff — a lockfile-only change is not stubbed. | `managed/github_client.py` |
 | `PartialPageError` | Exception raised by `_list_events_paged` in `session_runner.py` when the issue-comments fetch is truncated mid-page. For the issue-comments fetch specifically, truncation is fatal (the prior-review lookup uses first-match-DESC; a truncated page could miss the real bot comment and mismatch the prior SHA, leading to a duplicate full review). For review-comments and inline-comment fetches, truncation degrades safely to an incomplete conversation block. | `managed/session_runner.py` |
