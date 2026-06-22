@@ -1,0 +1,113 @@
+# Review Pattern Archive — older PR examples
+
+Older per-PR narrative spilled from REVIEW.md author-pattern entries per the inline-narrative cap (keep 3 most recent, archive the rest). PR-ref lists and counts remain in REVIEW.md; only example prose moves here.
+
+---
+
+## VorobiovD — Aspirational comments and inaccurate-claim prose (older examples)
+
+PR #147 (re-review 1 NEW-2): `_start_codex_task` docstring's "runs to first suspension point before caller proceeds" guarantee held only on Python ≥3.12 (on ≤3.11, `wait_for` wraps the coroutine in its own sub-task so one `sleep(0)` only steps the wrapper, not the body); CI ran 3.12 so CI was green while the claim was false on 3.11.
+
+PR #147 (initial review): five inline comments in `managed/review.py` described a codex-overlap that was not yet occurring while the event loop remained synchronously blocked throughout precomp — aspirational prose shipped ahead of the implementation by a review round.
+
+PR #147 (re-review fix commit): `_start_codex_task` docstring and the inline comment at the launch site claimed the event loop "stays free to drain codex's pipes for the whole window" — true only for the precomp leg; the subsequent sync SDK calls still run on the loop after `to_thread` returns. Form: scope-of-claim overstating what a partial fix achieves — when a change moves only one of N blocking sections off-loop, the comment must say "during the precomp leg" not "for the whole window".
+
+PR #149: `test-ui-scope.py:236` comment claimed precomp paths are "uncapped, from git … authoritative" — they are capped at `PRECOMP_FILE_LIMIT = 40`.
+
+PR #148: `test-multiagent.py` module docstring claimed the file tests "agent selection, and the required-agents gate" — neither path had a test; both are pure functions straightforward to cover.
+
+PR #146: CLAUDE.md and README.md claim "lockfile-only changes (the supply-chain shape) stay whole" / "A lockfile-only change … is never stubbed" — accurate for the stub gate, inaccurate for the byte cap, which can still omit the entire lockfile segment wholesale.
+
+PR #143: `_list_events_paged` claims to fix a missed-final-message bug by walking cursor pages, but uses SDK fields (`has_more`, `last_id`, `after_id`) that do not exist on the real `AsyncPageCursor` — which has only `data` and `next_page`; tests pass because mocks carry exactly those attributes. The fix is a silent no-op in production. Form: mock-validated API wrappers where mocks assert the design intent rather than the real SDK contract.
+
+PR #134: `ui_scope_reason` log message overstated the scope of the docs/ exclusion guard — described the check as excluding all internal docs when it only tested a single `is_docs_dir` predicate.
+
+PR #124: coordinator.md Part A instruction added "your message is posted to the PR comment verbatim, so any trailing prose leaks into it publicly" — false for the managed path, where `_extract_review_body` already strips content after the `Reviewed at:` footer; the behavioral rule (no trailing prose) is correct defense-in-depth, but the stated rationale contradicts the adjacent accurate sentence.
+
+PR #104: "earlier notes said ~2000" cited with no traceable source; "dominates" used for a 60% share (plurality, not majority).
+
+PR #86: a step comment claimed the detector "mirrors review.md Step 2" as rationale for the un-anchored form; an input description cited "~1/3 of review sessions" without the countable sample.
+
+PR #81: a fresh comment claimed the old 2-day rule was "the dominant credit drain" in a billing exhaustion — unverifiable from logs; softened to the countable "fired on 4 of the 5 runs preceding" form.
+
+PR #74: `parse_agent_speed`'s CLI path tolerance noted with "should ignore" — a stated verification gate that the PR body hedged instead of confirming.
+
+PR #70 (assorted): a new instruction claiming it "mirrors the verifier's full-whitelist treatment" while the verifier actually checks two whitelist sources; a fresh glob pattern replicating the exact miss the PR was written to prevent; a hardcoded "New Section 6 —" ordinal prefix; an illustrative regex example not covering the shapes it lists.
+
+PR #51: "Re-use _PRIOR_STATUS_RE" comment above code that defined a fresh pattern; phantom carry-forward references; workflow comment claiming "degrades to no grouping" when the actual GHA behavior is the opposite.
+
+PR #41: promised silent-failure detection that can never trigger because the signal token never reaches the variable being checked (`AIR_WIKI_PUSH_FAILED`); aspirational "with margin" claims on a timeout cap that actually leaves only 2-4 min of headroom; "no production credentials" comment paired with code that inherits the full secret set.
+
+---
+
+## VorobiovD — Flow routing gaps and symmetric-branch drift (older examples)
+
+PR #151: `lib/verdict.py --decide` applies only `should_request_changes()` (the shared severity-aware body gate) but not `has_conflict_markers(diff, diff_check_warnings)` — managed mode applies this additional deterministic gate; a PR with unresolved conflict markers but no blocker findings is approved by the CLI path while managed forces REQUEST_CHANGES. Same managed-only-fix shape as PR #51 carry-forward.
+
+PR #149: UI fail-open guard added to `_diff_touches_ui` — a dead helper with no production callers; the actual inline dispatch gate in `run_review` was unaffected.
+
+PR #148: `setup.py` step 4b checked only `AIR_MULTIAGENT` to decide whether to create `air-coordinator-ma`, skipping `AIR_REVIEW_MODE`; when `AIR_MULTIAGENT=1` and `AIR_REVIEW_MODE=solo`, the coordinator-ma agent was created unconditionally despite solo mode explicitly excluding it from the required-agents gate.
+
+PR #146: lockfile coverage gap — `_should_stub` preserved lockfiles from stubbing (manifest-sibling guard works), but the byte-cap still truncated them wholesale; CLI parity undocumented for `CONVERSATION_MAX_ENTRIES` and `CODEX_RE_REVIEW_MIN_LINES`.
+
+PR #143: `has_conflict_markers` gate added to the main verdict path but not mirrored to the sibling backfill path (`_backfill_verdict_if_missing`); the main COMMENTS-capture path fixed (stderr separation), the degrade-to-any-author path left open.
+
+PR #130: 40-file cap guard applied to the standard path but not to the fast-path; ui-copy reviewer not dispatched from the respond flow; i18n locale regex matched ASCII-only locale codes.
+
+PR #126: `_detect_promote_fastpath` called `sys.exit(1)` at a failing gate instead of returning `None`; the `except SystemExit` at the call site swallowed the signal silently rather than falling back to full review.
+
+PR #119: `_OVERFLOW_NAME_RE = re.compile(r"-overflow-\d+$")` uses a digits-only suffix while `_overflow_paths` collects chunks with any suffix via prefix matching — asymmetric coverage.
+
+PR #74: `sent_normalized` is always a dict for speed-enabled agents, but `existing["model"]` is a scalar string — the comparison `existing["model"] != sent_normalized` is structurally always-unequal for 4 of 5 non-fast agents, causing spurious drift logs and misfiring the retry gate.
+
+PR #70: `review-respond.md` Step 5e instructing the category-symmetric grep to operate on "findings classified `fixed` in Step 4" when Step 5d (which runs immediately before) can downgrade `fixed` to `partially fixed` — consumer reads the wrong upstream status.
+
+PR #51: managed-only carry-forward suppression of repeated NOT FIXED to DEFERRED while the CLI `/air:review --re-review` flow still emits perpetual NOT FIXED; `_count_gating_unfixed` and `extract_prior_statuses` re-implementing the same `_PRIOR_STATUS_RE` shape inline.
+
+PR #40: `[ -d "$AIR_PLUGIN_ROOT" ]` guard present in `review-respond.md` but missing in `review.md`; bash `BOT_LOGIN` probe single-page + un-anchored prefix where the Python merger paginates fully + uses anchored `BOT_REVIEW_PREFIXES`; managed `fetch_issue_comments` URL lacks `sort=created&direction=desc`.
+
+PR #39: `review.md` getting an explicit `>>> AUTO-TRIGGER DECISION <<<` block while `review-self.md`'s symmetric branch enforces the same skip via a bash comment; new `$AIR_PLUGIN_ROOT` invocation added to `learn.md` Step 7 without the matching derivation in Step 0.
+
+---
+
+## VorobiovD — Stale documentation references and metadata drift (older examples)
+
+PR #155: `review.py` module docstring still said "runs sequentially BEFORE the coordinator session" after codex launch moved to overlap precomp; `managed/README.md:260-261` retained "sequential before the coordinator" wording.
+
+PR #152: `CLAUDE.md` managed structure block and wiki `PROJECT-PROFILE.md` managed-structure table not updated for new `migrate_workspace_stores.py`; `PROJECT-PROFILE.md` CI test bullet missing `test-multiagent.py`.
+
+PR #149: `managed/review.py` module-level comment named `_diff_touches_ui` as the production dispatcher after the dispatch gate moved inline to `run_review`; `managed/README.md:221` omitted the new "diff byte-capped — overlap ratio unreliable" promote-fast-path fallback condition.
+
+PR #148: `docs/architecture.md` managed pipeline diagram not updated for `WORKSPACE-HANDOFF`, `air-coordinator-ma`, or TURN 0 (README.md was updated; architecture.md was not).
+
+PR #147: `review.py` module docstring still said "runs sequentially BEFORE the coordinator session" after codex launch moved; `managed/README.md:260-261` retained "sequential before the coordinator" wording.
+
+PR #146: operator knobs `AIR_DIFF_MAX_BYTES` and `CONVERSATION_MAX_ENTRIES` introduced but not documented in `managed/README.md` or `CLAUDE.md`.
+
+PR #142: module-level docstrings in the four extracted submodules retained descriptions of the old monolithic `review.py` shape; `_AIR_LIB_DIR` recomputed per-module instead of imported from one location.
+
+PR #136: `README.md` and `docs/architecture.md` not updated when ui-copy reviewer was restricted from internal `docs/*.md` paths.
+
+PR #130: operator knobs `AIR_DIFF_MAX_BYTES` and `CONVERSATION_MAX_ENTRIES` introduced but not documented.
+
+PR #126: same as above.
+
+PR #117: docs did not mention that legacy-wiki repos skip per-review REVIEW.md reinforcement (only store-backed repos do it via `pattern_writer`).
+
+PR #81: the `(5/PR)` cadence shorthand stale in the same `docs/improvement-roadmap.md` line; the first sweep missed the `reviews_since >= 5` / `days_since_cleanup >= 2` Threshold-rules bullet blocks.
+
+PR #74: CLAUDE.md agent-tiering paragraph had no mention of fast mode despite `parse_agent_speed` being added in the same PR.
+
+PR #70: all three agent-description docs (`README.md`, `plugins/air/README.md`, `docs/architecture.md`) missed new `code-reviewer.md` capabilities; `review-verifier.md` frontmatter still declared `model: sonnet` while description docs state Opus; single-star vs double-star glob notation divergence.
+
+PR #51: `docs/improvement-roadmap.md` "next PR" placeholder shipping in merged doc; off-by-one between table summary ("12/13") and body ("13/14").
+
+PR #41: missed 6+ sites in `managed/README.md` (still claiming asyncio.gather), `docs/architecture.md` (still claiming callable_agents is gated behind Research Preview), `CLAUDE.md` (no coordinator entry), wiki `PROJECT-PROFILE.md`, plus an inverted version label ("v1.9.0" architecture doc while `plugin.json` was 1.8.0).
+
+PR #40: missed `CLAUDE.md` and `docs/architecture.md` `lib/` listings for new `pr_conversation.py`, `managed/README.md` for new conversation-fetch shape, `review-verifier.md` for `<pr-conversation>` / `[already raised by @<author>]` annotations, Step 4 mirror docs for `PR_CONVERSATION`.
+
+PR #39: missed `CLAUDE.md:68`, `README.md:239`, `plugins/air/README.md:218` for the wiki-counter relocation.
+
+PR #34: missed 4 mirror sites for "What's New".
+
+PR #20: left 5 mirror docs stale.

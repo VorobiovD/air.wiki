@@ -1,19 +1,19 @@
 # Project Profile — air
 
-Last updated: 2026-06-11
+Last updated: 2026-06-21
 
 ## Overview
 
 **air** is a Claude Code plugin for automated PR code review with two distribution paths:
 
 1. **CLI Plugin** (`plugins/air/`) — runs locally in Claude Code, triggered manually with `/air:review` and `/air:learn`. Markdown agent prompts + JSON metadata + thin Python helpers in `lib/`.
-2. **Managed Agent** (`managed/`) — Python orchestrator that runs in Anthropic's cloud. Since v1.9.0 (PR #41), the Python driver does upstream prep and then hands off to a **single `air-coordinator` session** that dispatches the 4 specialists in parallel and the verifier as `callable_agents` sub-agents within one multi-agent runtime session (beta header `managed-agents-2026-04-01-research-preview`). Codex (optional) runs sequentially BEFORE the coordinator as a GHA-side subprocess (Pattern B); its output is threaded into the coordinator user message as `<codex-findings>`. Optional `AIR_REVIEW_MODE=solo|both` (v1.21.0, PR #117) runs a single merged-lens `air-solo-reviewer` agent instead of (or alongside) the full coordinator pipeline. Triggered by GitHub Actions on every PR.
+2. **Managed Agent** (`managed/`) — Python orchestrator that runs in Anthropic's cloud. Since v1.9.0 (PR #41), the Python driver does upstream prep and then hands off to a **single `air-coordinator` session** that dispatches the 4 specialists in parallel and the verifier as `callable_agents` sub-agents within one multi-agent runtime session (beta header `managed-agents-2026-04-01-research-preview`). Codex (optional) overlaps with precomp via `asyncio.to_thread` (since PR #147, Pattern B); its output is threaded into the coordinator user message as `<codex-findings>`. Optional `AIR_REVIEW_MODE=solo|both` (v1.21.0, PR #117) runs a single merged-lens `air-solo-reviewer` agent instead of (or alongside) the full coordinator pipeline. Optional `AIR_MA_COORDINATOR_MODEL=haiku` (v1.33.0, PR #176) routes the MA coordinator to a cheaper model. `AIR_POST_VERIFIER_BODY=1` (v1.36.0, PR #185) posts the verifier's body directly, bypassing coordinator relay. `managed/salvage_review.py` recovers finished reviews from orphaned sessions. Triggered by GitHub Actions on every PR.
 
 Both paths use the same 5 agent prompts, push to the same wiki, and read from the same `.air-meta.json` counter. Distributed via the Claude Code marketplace (`/plugin marketplace add VorobiovD/air` then `/plugin install air@air`); CI consumers reference the reusable workflow `VorobiovD/air/.github/workflows/managed-review.yml@main`.
 
-- **Version:** 1.29.0
+- **Version:** 1.36.0
 - **Author:** Dmytro Vorobiov
-- **Commands:** `/air:review` (PR review, self-review, re-review, respond), `/air:learn` (wiki cleanup + KAIROS history regeneration)
+- **Commands:** `/air:review` (PR review, self-review, re-review, respond, solo), `/air:learn` (wiki cleanup + KAIROS history regeneration)
 
 ## Languages
 
@@ -36,6 +36,7 @@ No Go, TypeScript, Terraform, SAM, Docker, or compiled code. The Python in `plug
 - **GitHub Actions** — `managed-review.yml` (reusable, consumed by other repos), `air-review.yml` (dogfood, gated on `review_requested` + `requested_reviewer.login == 'air-machine'`), `air-lib-tests.yml` (pytest CI for `plugins/air/lib/`), `release-please.yml` (automated tag + release on version bumps)
 - **release-please** — `googleapis/release-please-action` for automated version bumps and changelog generation; `extra-files` list defines the version-mirror set
 - **Codex plugin** (optional, opt-in `--no-codex` to disable) — GPT-5.4 second-opinion reviewer; called via `codex-companion.mjs` for CLI; for managed, launched via `_start_codex_task` (PR #147) as a background task that overlaps with precomp and store I/O using `asyncio.to_thread`, with a narrow `env={PATH, HOME, USER, TERM, LANG}` (PR #41) and output that is `html.escape`-d + length-capped before being threaded into the coordinator user message inside `<codex-findings>`
+- **Salvage reviewer** (`managed/salvage_review.py`) — standalone script that drains a finished coordinator session from an orphaned CI run (job cancel / runner kill) and posts the review retrospectively
 
 ## Project Structure
 
@@ -81,6 +82,7 @@ air/
 │   ├── memory_store.py                    # Per-repo memory-store helpers (list/read/write memories); source-of-truth for store-backed repos
 │   ├── migrate_wiki_to_store.py           # One-shot idempotent migration: git wiki → memory store
 │   ├── migrate_workspace_stores.py        # One-shot store→store copy across workspaces (sha256-verified)
+│   ├── salvage_review.py                  # Post review from an orphaned session; drain REST events.list and submit verdict
 │   ├── pattern_writer.py                  # Deterministic per-review pattern updates to memory store (replaces coordinator TURN 3 wiki bash on store-backed repos)
 │   ├── render_store_to_wiki.py            # Deterministic store→wiki mirror render (inverse of migrate); produces REVIEW.md, GLOSSARY.md, etc. from the store
 │   ├── test-session.py                    # 9-test verification (repo, auth, blame, comment, wiki)
@@ -94,6 +96,8 @@ air/
 │   ├── test-verdict.py                    # Tests for verdict extraction, footer regex, should_request_changes
 │   ├── test-cost-wins.py                  # Tests for apply_diff_hygiene, _should_stub, _stub_decision, byte-cap invariants
 │   ├── test-precomp.py                    # Tests for parallel blame/churn (S2) and codex-overlap orchestration (S1); 9 S2 + 3 S1 cases
+│   ├── test-multiagent.py                 # Tests for ThreadTracker dual-runtime, TURN-0 gate, sentinel injection-proofing, required-agents gate (added PR #148)
+│   ├── test-gate-orphan.py                # Tests for cross-account gate-orphan dismissal logic (added PR #173)
 │   ├── prompts/
 │   │   └── learn-orchestrator.md          # Learn pipeline for cloud (single-agent flow)
 │   ├── README.md                          # Per-org setup, secrets, optional Codex
@@ -114,6 +118,7 @@ air/
     │   ├── review.md                      # Main 13-step pipeline (~1077 lines)
     │   ├── review-self.md                 # Self-review flow (--self / --full / --fix), extracted in v1.4
     │   ├── review-respond.md              # Respond flow (--respond), extracted in v1.4
+    │   ├── review-solo.md                 # Solo review flow (--solo / --gate), v1.30.0 (PR #156)
     │   ├── learn.md                       # Wiki maintenance + KAIROS history (~477 lines)
     │   └── platform-gitlab.md             # GitLab CLI/API field mappings (reference)
     ├── hooks/                             # Pre-commit drift-check hook (v1.6.0+)
@@ -125,6 +130,8 @@ air/
         ├── wiki_git.py                    # Clone + commit-meta-with-retry; _redact() for token URLs in error logs
         ├── pr_conversation.py             # Merge GitHub PR conversation API responses → chronological <pr-conversation> XML block
         ├── pattern_lifecycle.py           # Deterministic author-pattern lifecycle ops (counter mechanics without LLM judgment)
+        ├── solo_prompt.py                 # Solo-reviewer prompt assembly — shared by CLI and managed (PR #156)
+        ├── verdict.py                     # Stdlib-only verdict gating: parse body + APPROVE/REQUEST_CHANGES decision; shared by CLI --decide and managed (PR #156, PR #158)
         └── tests/
             ├── test_meta.py               # Pytest cases: trigger branches, JSON evolution, boundary values
             ├── test_meta_store.py         # Pytest: memory-store-backed meta operations
@@ -140,6 +147,7 @@ air/
 | CLI Orchestrator | `plugins/air/commands/review.md` | 13-step pipeline: parse, fetch, review, verify, post, learn |
 | CLI Self-Review | `plugins/air/commands/review-self.md` | `--self` / `--full` / `--fix` modes — local diff or full-codebase audit, output to console |
 | CLI Respond | `plugins/air/commands/review-respond.md` | `--respond` mode — auto-classify findings as fixed/disputed/acknowledged from local commits |
+| CLI Solo Review | `plugins/air/commands/review-solo.md` | `--solo` / `--gate` modes — single Fable agent with six lenses, advisory-first; `--gate` enables blocking verdict |
 | CLI Learn | `plugins/air/commands/learn.md` | Wiki cleanup + KAIROS history + counter reset |
 | Managed Driver | `managed/review.py` (re-exports from submodules) | Upstream prep (PR fetch, state gates, build context, codex Pattern B) + single coordinator session (or solo session if `AIR_REVIEW_MODE=solo`) + post comment + verdict; signal/atexit cleanup; SSE/REST event-stream race recovery; billing-aware structured fallback |
 | GitHub Client | `managed/github_client.py` | All GitHub API I/O: `_gh_request` (retry + timeout), `_github_paginate`, `fetch_pr_diff`, `fetch_inter_diff`, `apply_diff_hygiene`, `submit_review_verdict`, `build_conversation_block`. Extracted from `review.py` in PR #142. |
@@ -153,6 +161,7 @@ air/
 | Store→Wiki Render | `managed/render_store_to_wiki.py` | Renders memory store → git wiki pages (REVIEW.md, GLOSSARY.md, etc.) deterministically; inverse of migrate |
 | Wiki→Store Migrate | `managed/migrate_wiki_to_store.py` | One-shot idempotent migration from git wiki to memory store; used when onboarding a repo to store-backed mode |
 | Workspace Store Migrate | `managed/migrate_workspace_stores.py` | One-shot store→store copy across org workspaces (sha256-verified, idempotent); used when API keys move workspaces |
+| Salvage Reviewer | `managed/salvage_review.py` | Drains a finished coordinator session from an orphaned CI run and posts the review retrospectively; CLI script with dry-run default |
 | Coordinator (Managed) | `plugins/air/agents/coordinator.md` | Strict 3-turn `callable_agents` protocol: TURN 1 dispatch 4 specialists in parallel; TURN 2 dispatch verifier with all specialist findings + verifier_task template; TURN 3 emit verdict verbatim + bash wiki update with rebase-retry |
 | Code Reviewer | `plugins/air/agents/code-reviewer.md` | Bugs, error handling, design, comment rot (Opus) |
 | Security Auditor | `plugins/air/agents/security-auditor.md` | 31-item security checklist + resource exhaustion (Opus) |
@@ -165,11 +174,13 @@ air/
 | Wiki/Meta Helpers | `plugins/air/lib/meta.py`, `plugins/air/lib/wiki_git.py` | Counter logic (threshold: 15 reviews / 14 days), wiki clone/push with `pull --rebase` retry, token redaction in error logs |
 | Pattern Lifecycle | `plugins/air/lib/pattern_lifecycle.py` | Deterministic author-pattern counter mechanics (strengthen, clean-counter advance, decline, archive) without LLM judgment; shared by `pattern_writer.py` and future CLI path |
 | PR Conversation Merger | `plugins/air/lib/pr_conversation.py` | Merges issue / review / inline-review-comment fetches into a chronological `<pr-conversation>` block; filters bot's own findings via `BOT_REVIEW_PREFIXES` + login double-check; truncates bodies to 1500 chars, caps at 100 entries |
+| Solo Prompt Assembler | `plugins/air/lib/solo_prompt.py` | Assembles the `air-solo-reviewer` system prompt by merging the 5 specialist agent prompts; shared by CLI (`review-solo.md`) and managed (`setup.py`); replaces inline `assemble_solo_prompt` in setup.py |
+| CLI Verdict Gate | `plugins/air/lib/verdict.py` | Stdlib-only verdict parsing and APPROVE/REQUEST_CHANGES decision (`--decide`); shared by CLI `review.md` Step 12 and managed `verdict.py` (via shim import); includes `_BLOCKER_CATEGORIES` for `AIR_CATEGORY_FLOOR` gate |
 
 ## Test Locations
 
 - **Pytest (CI-run)**: `plugins/air/lib/tests/test_meta.py` (trigger branches, JSON evolution, boundary values), `plugins/air/lib/tests/test_meta_store.py` (memory-store-backed meta), `plugins/air/lib/tests/test_pattern_lifecycle.py` (lifecycle counter mechanics), `plugins/air/lib/tests/test_wiki_git.py` (clone, `commit_meta` retry, identity config), `plugins/air/lib/tests/test_pr_conversation.py` (bot-self filtering, anchored-prefix matching, prompt-injection regression for smuggled `</conv-comment>`, body truncation, 100-entry cap). Wired through `.github/workflows/air-lib-tests.yml`.
-- **Pytest (CI-run, `managed/`)**: `managed-tests.yml` (added PR #146) runs the network-free managed suites on PRs touching `managed/**`: `test-extract.py`, `test-ui-scope.py`, `test-promote-fastpath.py`, `test-render.py`, `test-reliability.py`, `test-verdict.py`, `test-cost-wins.py`, `test-precomp.py` (added PR #147), `test-multiagent.py` (added PR #148). Requires `managed/requirements.txt` installed; Python 3.12. No live API calls — all seams are mocked.
+- **Pytest (CI-run, `managed/`)**: `managed-tests.yml` (added PR #146) runs the network-free managed suites on PRs touching `managed/**`: `test-extract.py`, `test-ui-scope.py`, `test-promote-fastpath.py`, `test-render.py`, `test-reliability.py`, `test-verdict.py`, `test-cost-wins.py`, `test-precomp.py` (added PR #147), `test-multiagent.py` (added PR #148), `test-gate-orphan.py` (added PR #173). Requires `managed/requirements.txt` installed; Python 3.12. No live API calls — all seams are mocked.
 - **Manual smoke tests** (`managed/`): `test-session.py` (9-test API verification), `test-learn.py` (wiki round-trip), `test-parallel.py` (parallel sub-agent execution — also doubles as readiness probe for the `callable_agents` runtime). These make live API calls and require `AIR_BOT_TOKEN` / a live Anthropic endpoint — manual-run only.
 - **Dogfooding**: `air-review.yml` runs the managed reviewer on this repo's own PRs (gated on `review_requested` + `requested_reviewer.login == 'air-machine'` to keep cost predictable).
 
