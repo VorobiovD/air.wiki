@@ -6,6 +6,8 @@ Older per-PR narrative spilled from REVIEW.md author-pattern entries per the inl
 
 ## VorobiovD — Aspirational comments and inaccurate-claim prose (older examples)
 
+PR #158: CLAUDE.md and the PR body claimed "HARD deterministic guarantee … closing re-review's #1 failure mode" for severity carry-forward, but `build_carry_forward_ledger` only reads `### Previous Findings Status` entries — a round-1 fresh review has no such block, so the first re-review (round 2) has empty ledger → pin_and_resurrect is a no-op. The "#1 failure mode" is entirely unguarded at the transition named most frequently.
+
 PR #156: CLAUDE.md:114 and `review-solo.md:36` claimed "v1.31.0" / "--solo needs v1.31+" while `plugin.json` was 1.29.0 and a `feat:` bump yields 1.30.0 — wrong even after release-please fires; forward-attribution sub-form.
 
 PR #155: `_git()` docstring claimed "Replacement chars only ever land in content lines" — factually overstated; `git blame --line-porcelain`'s `author` header lines carry freeform `user.name` values that can be non-UTF-8. Parsing is still correct (ASCII-prefixed keys), but the "only ever" claim sets a false invariant for future maintainers.
