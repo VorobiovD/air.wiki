@@ -1,6 +1,6 @@
 # Project Profile — air
 
-Last updated: 2026-06-21
+Last updated: 2026-06-22
 
 ## Overview
 
@@ -104,16 +104,16 @@ air/
 │   └── requirements.txt                   # anthropic>=0.93.0, requests>=2.28.0
 └── plugins/air/                           # CLI PLUGIN (Claude Code marketplace)
     ├── .claude-plugin/
-    │   └── plugin.json                    # Manifest (version source of truth — 1.29.0)
+    │   └── plugin.json                    # Manifest (version source of truth — 1.36.0)
     ├── README.md                          # Mirrors root README — drift-checked
     ├── agents/                            # 7 prompts (5 specialists + verifier + coordinator); solo prompt assembled programmatically in setup.py
-    │   ├── code-reviewer.md               # Bugs, logic, design, comment compliance (model: opus)
-    │   ├── security-auditor.md            # 31-item checklist + resource exhaustion (model: opus)
+    │   ├── code-reviewer.md               # Bugs, logic, design, comment compliance (model: sonnet — temporarily, PR #169; revert to opus+speed:fast when Opus tier un-rate-limited)
+    │   ├── security-auditor.md            # 31-item checklist + resource exhaustion (model: sonnet — temporarily, PR #169; revert to opus+speed:fast when Opus tier un-rate-limited)
     │   ├── simplify.md                    # Code Reuse, Code Quality, Efficiency — read-only (model: sonnet)
     │   ├── git-history-reviewer.md        # Blame, churn, previous PR feedback (model: haiku)
     │   ├── ui-copy-reviewer.md            # UI/copy/a11y reviewer; conditional dispatch on user-facing diffs (model: sonnet)
     │   ├── review-verifier.md             # False positive filter, confidence scoring, 6 verdicts (model: sonnet)
-    │   └── coordinator.md                 # Managed-only: 3-turn callable_agents protocol (model: sonnet, tools: bash)
+    │   └── coordinator.md                 # Managed-only: 3-turn callable_agents protocol (model: sonnet, tools: bash, read, grep, glob)
     ├── commands/                          # CLI orchestration
     │   ├── review.md                      # Main 13-step pipeline (~1077 lines)
     │   ├── review-self.md                 # Self-review flow (--self / --full / --fix), extracted in v1.4
@@ -163,8 +163,8 @@ air/
 | Workspace Store Migrate | `managed/migrate_workspace_stores.py` | One-shot store→store copy across org workspaces (sha256-verified, idempotent); used when API keys move workspaces |
 | Salvage Reviewer | `managed/salvage_review.py` | Drains a finished coordinator session from an orphaned CI run and posts the review retrospectively; CLI script with dry-run default |
 | Coordinator (Managed) | `plugins/air/agents/coordinator.md` | Strict 3-turn `callable_agents` protocol: TURN 1 dispatch 4 specialists in parallel; TURN 2 dispatch verifier with all specialist findings + verifier_task template; TURN 3 emit verdict verbatim + bash wiki update with rebase-retry |
-| Code Reviewer | `plugins/air/agents/code-reviewer.md` | Bugs, error handling, design, comment rot (Opus) |
-| Security Auditor | `plugins/air/agents/security-auditor.md` | 31-item security checklist + resource exhaustion (Opus) |
+| Code Reviewer | `plugins/air/agents/code-reviewer.md` | Bugs, error handling, design, comment rot (Sonnet — temporarily, PR #169) |
+| Security Auditor | `plugins/air/agents/security-auditor.md` | 31-item security checklist + resource exhaustion (Sonnet — temporarily, PR #169) |
 | Simplify | `plugins/air/agents/simplify.md` | Code Reuse, Code Quality, Efficiency — 3 dimensions, read-only (Sonnet) |
 | Git History Reviewer | `plugins/air/agents/git-history-reviewer.md` | Blame, churn, recurring issues (Haiku since PR #46) |
 | UI Copy Reviewer | `plugins/air/agents/ui-copy-reviewer.md` | UI/copy/a11y review for user-facing diffs; conditional dispatch via `_diff_touches_ui` (Sonnet); CLI/TUI opt-in via PROJECT-PROFILE `## User-Facing Copy Paths` section (PR #130, PR #134) |
@@ -207,7 +207,7 @@ Plugin distribution: push to `main`. Marketplace consumers receive updates autom
 ## Manifest Files
 
 Present:
-- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.29.0)
+- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.36.0)
 - `.claude-plugin/marketplace.json` — marketplace listing
 - `plugins/air/hooks/hooks.json` — Claude Code hook registration
 - `.release-please-config.json`, `.release-please-manifest.json` — release-please state
@@ -226,13 +226,13 @@ File-pattern-specific checks for review agents:
 
 - **Prompt injection resistance:** All user-controlled inputs (PR title, body, commit messages, developer comments, blame output, **prior review bodies in re-review mode**, **`<pr-conversation>` / `<conv-comment>` blocks**, **`<codex-findings>` block** on the managed path) must be wrapped in XML tags with untrusted-input warnings AND `html.escape`-d before interpolation. Raw user content flowing into agent instructions is a finding. Conversation merger must escape attributes with `quote=True` and bodies with `quote=False`, cap at 100 entries (newest kept) with a `<conv-truncated total="N" shown="K"/>` marker, and truncate body content to 1500 chars. Codex output gets the same shape on the managed path — escape + length cap (PR #41) before the `<codex-findings>` interpolation; an unsanitized echo of `</codex-findings>` in codex stdout closes the wrapper and exposes the remainder as untagged prompt text.
 - **Untrusted control plane:** When agent behavior is gated on PR comments (e.g., re-review mode looking for prior `## Code Review` comments), filter by bot identity (`user.login`, `performed_via_github_app`) before treating a comment as authoritative. Any-author selection is spoofable. The `<pr-conversation>` merger uses `_is_bot_self` (login + anchored `BOT_REVIEW_PREFIXES` double-check) to exclude the bot's own findings from the conversation context — when `bot_login` is unresolvable, prefer rendering an empty block (`pr_conv_block = "none"`) over leaking the bot's own numbered findings as untrusted-but-unfiltered context.
-- **Coordinator protocol contract (managed, v1.9.0+):** `coordinator.md` is load-bearing — its strict 3-turn protocol (TURN 1 parallel-dispatch 4 specialists, TURN 2 dispatch verifier, TURN 3 verbatim verdict + bash wiki update) must declare ONLY the tools it uses (`bash` — no `read`/`grep`/`glob`; PR #41 #10, PR #59). Every placeholder in commit-message templates (`<pr_number>`) must be explicitly instructed for substitution, or threaded through from the orchestrator-built user message (PR #41 #3). Hardcoded specialist counts and literal name lists in the prompt drift on fan-out changes — express counts as `len(SPECIALIST_AGENTS)` upstream or pass them in the user-message PR Context block.
+- **Coordinator protocol contract (managed, v1.9.0+):** `coordinator.md` is load-bearing — its strict 3-turn protocol (TURN 1 parallel-dispatch 4 specialists, TURN 2 dispatch verifier, TURN 3 verbatim verdict + bash wiki update) currently declares `bash, read, grep, glob` tools; `read`/`grep`/`glob` support workspace-handoff file operations and the PR #168 runtime-guard (fails loud when invoked outside the managed runtime). The original PR #59 "bash-only" fix against coordinator regurgitation is now enforced by the strict protocol + RUNTIME GUARD instruction rather than by tool denial alone — adding broad tools back has the same regurgitation risk if the instruction boundary is ever breached; watch for coordinator freelancing. Every placeholder in commit-message templates (`<pr_number>`) must be explicitly instructed for substitution, or threaded through from the orchestrator-built user message (PR #41 #3). Hardcoded specialist counts and literal name lists in the prompt drift on fan-out changes — express counts as `len(SPECIALIST_AGENTS)` upstream or pass them in the user-message PR Context block.
 - **Instruction clarity:** Each agent should have clear, unambiguous instructions. Vague directives like "check for issues" without specifics are a finding.
 - **Severity definitions:** Confirm agents use the standard 4-level severity (blocker/medium/low/nit) consistently. No ad-hoc severity scales. Re-review status set: FIXED, NOT FIXED, PARTIALLY FIXED, DEFERRED, DISPUTED. DEFERRED on a blocker gates by defense-in-depth (verifier prompt forbids it; code gate enforces; see `_GATING_SEVERITIES = {"blocker"}`).
 - **Tool scope:** Verify the `tools:` frontmatter only grants what the agent actually needs. `Bash` should be permitted only for `git blame` / `git log` (documented in a frontmatter comment). Read-only agents (simplify) must not have `Bash`. Coordinator should declare only `bash`.
 - **Wiki file reads:** Each agent should read PROJECT-PROFILE.md, GLOSSARY.md, ACCEPTED-PATTERNS.md, and SEVERITY-CALIBRATION.md from the orchestrator's session temp directory (`Wiki files directory:` field in PR Context) when available. Missing reads mean the agent ignores learned patterns.
 - **Confidence thresholds:** The verifier must use 60 as the default cutoff. Check that SEVERITY-CALIBRATION.md per-agent overrides are respected when present.
-- **Model tiering (v1.5.0+, retiered in PR #46):** Agents are no longer all-Opus. `code-reviewer` and `security-auditor` run on Opus; `simplify`, `review-verifier`, and `coordinator` run on Sonnet; `git-history-reviewer` runs on Haiku. Cost-claim documentation must reflect the per-model boundary; prompt-cache claims must say "within each model family", not aggregate across the fan-out.
+- **Model tiering (v1.5.0+, retiered in PR #46, temporarily adjusted in PR #169):** Agents are no longer all-Opus. Standard tiering: `code-reviewer` and `security-auditor` on Opus (speed:fast); `simplify`, `review-verifier`, and `coordinator` on Sonnet; `git-history-reviewer` on Haiku. **Current temporary state (PR #169):** `code-reviewer` and `security-auditor` downgraded to Sonnet due to workspace Opus rate-limiting — revert to Opus+speed:fast when the tier is re-enabled. Cost-claim documentation must reflect the per-model boundary; prompt-cache claims must say "within each model family", not aggregate across the fan-out.
 
 ### `plugins/air/commands/*.md` (CLI Orchestration)
 
@@ -319,7 +319,7 @@ From the 31-item security checklist in `plugins/air/agents/security-auditor.md`:
 | 13 | Secrets management | Plugin handles `GH_TOKEN` / `AIR_BOT_TOKEN` / `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`. Wiki clone URLs embed the token. `_redact()` in `wiki_git.py` strips token-bearing URLs from error logs; new error paths must route through it. CI logs are masked by the secret redactor; local terminal output is **not** — bare `e.stderr` prints leak tokens to developers. Codex subprocess gets `env={PATH, HOME, USER, TERM, LANG}` so a sandbox-bypassed payload can't read `/proc/<pid>/environ` for the other secrets (PR #41). |
 | 17 | No infrastructure secrets in code | Markdown files and Python source must not contain real endpoints, ARNs, account IDs, or API keys. Hardcoded private-key paths (PR #14) are a finding. |
 | 20 | Temp file hygiene | All `/tmp/` writes go through `$AIR_TMP=$(mktemp -d ...)`; `find /tmp -maxdepth 1 -name 'air-*' -mtime +1 -exec rm -rf {} + 2>/dev/null` sweeps stale dirs at the start of each run. New bare `/tmp/air-…` paths bypass GC. KAIROS cache lives at `$HOME/.cache/air/kairos/` with TTL bounded by Step 0's `find -mtime +30 -delete`. |
-| 21 | Tool/permission minimality | Agent frontmatter grants `Read`, `Grep`, `Glob`, `Bash`. Each agent should only have what it uses. `Bash` is restricted to `git blame` and `git log`. Read-only agents (`simplify`) must not have `Bash`. Coordinator should declare only `bash` (PR #41 #10). EXCEPTION (PR #152): coordinator toolsets set `default_config: enabled` because sub-agent delegation is an UNNAMED capability that rides the default — default-deny disables it on enforcing runtimes (silent solo-improvisation). The named-tool surface is unchanged (explicit enable/disable matrix over `NAMED_TOOL_VOCABULARY` in setup.py); the acknowledged trade-off is that future unnamed runtime capabilities are auto-granted — watch managed-agents release notes and extend the vocabulary when new named tools appear. Do not re-flag. CI workflows need explicit `permissions:` blocks (least-privilege). |
+| 21 | Tool/permission minimality | Agent frontmatter grants `Read`, `Grep`, `Glob`, `Bash`. Each agent should only have what it uses. `Bash` is restricted to `git blame` and `git log`. Read-only agents (`simplify`) must not have `Bash`. Coordinator currently declares `bash, read, grep, glob`; `read`/`grep`/`glob` were restored for workspace-handoff file operations and the PR #168 runtime guard — the regurgitation safeguard is now enforced by protocol + RUNTIME GUARD rather than tool denial. EXCEPTION (PR #152): coordinator toolsets set `default_config: enabled` because sub-agent delegation is an UNNAMED capability that rides the default — default-deny disables it on enforcing runtimes (silent solo-improvisation). The named-tool surface is unchanged (explicit enable/disable matrix over `NAMED_TOOL_VOCABULARY` in setup.py); the acknowledged trade-off is that future unnamed runtime capabilities are auto-granted — watch managed-agents release notes and extend the vocabulary when new named tools appear. Do not re-flag. CI workflows need explicit `permissions:` blocks (least-privilege). |
 | 22 | External API exposure | Calls go to GitHub/GitLab via the platform CLIs and to Anthropic via the SDK. Codex (OpenAI) is **opt-in** and gated on `OPENAI_API_KEY`. `npm install -g @openai/codex` is unpinned (PR #38) — a fresh supply-chain surface; pin to a known version when feasible. Codex on managed runs with sandbox+approvals bypassed — the narrow `env=` on the subprocess (PR #41) is the primary defense. |
 | 23 | Hardcoded paths/versions | Codex integration uses `find` + `sort -V | tail -1` to locate the plugin and pick the latest version. The `~/.claude/plugins/cache/air/air/*/` glob silently no-ops on alternative install layouts (PR #39). Floating `@v4` tags on third-party Actions are pinning drift. Hardcoded specialist counts inside coordinator prompts and verifier templates (PR #41) drift on fan-out changes — derive from `len(SPECIALIST_AGENTS)`. |
 | 29 | Resource exhaustion | `managed/review.py` runs long-lived async sessions; SIGTERM cleanup must interrupt them or billing leaks. Codex `npx` subprocess can hang; `asyncio.wait_for` is required. Atexit/signal handlers must not deadlock or block. Coordinator `open_threads` counter must decrement on every terminal sub-agent event (PR #41 #9). SSE/REST race recovery (PR #61, PR #62) bounds the orphan-session window when one side lags. |

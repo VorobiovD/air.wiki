@@ -1,6 +1,6 @@
 # Review History — Auto-generated from PR Comments
 
-Last generated: 2026-06-21
+Last generated: 2026-06-22
 Most recent scan: 30 PRs (#157–#186); 1 had `## Code Review` comments (#158).
 Cumulative analysis window: ~130 merged PRs (44 with review comments) — tables aggregate across history.
 
@@ -116,33 +116,17 @@ Note: #153 ("fix(managed): ops hardening — real-time logs, session attribution
 
 Cross-checked Author Trends "Clean PRs" against REVIEW.md author-pattern counters.
 
-**New PRs since last scan (#147), now entering cumulative tables:**
+Current window (#157–#186): PR #158 is the only reviewed PR (all #159–#186 bypassed the `review_requested + air-machine` gate). PR #158 findings were incorporated into cumulative tables in the prior pass (scan to #147); no new reviewed PRs this pass.
 
-- **#148** — 9 findings, 1 blocker. Findings: heredoc-delimiter injection blocker (base64-encode context blobs fix); WORKSPACE-HANDOFF TURN 0 idle races terminal condition (async lifecycle); solo+MA creates air-coordinator-ma ignoring AIR_REVIEW_MODE (flow routing); docs/architecture.md not updated (stale doc); test docstring claims coverage it doesn't provide (aspirational + test coverage); unattributed thread event silently drops (API failure); redundant coordinator_file parse in step 4b (two-phase redundant); PEP 8 nit; constant vs string literal in test. Iterations: 2 (blocker resolved via `_mint_heredoc_sentinel`).
+**Notable findings in current window's reviewed PR (#158):**
+- Blocker: spoofable prior body via un-scoped `## Code Review` selector with no `user.login` filter (control-plane).
+- Low: resurrected findings appended after `Reviewed at:` footer; CLI severity-pin fails open on exception (flow routing); `_PRIOR_STATUS_LINE_RE` duplicates status enum without cross-file test (single source of truth); no guard for malformed prior bodies (test coverage); plus 4 low/nit.
 
-- **#149** — 3 findings, 0 blockers. Findings: UI fail-open guard applied to dead `_diff_touches_ui` helper — production inline dispatch in `run_review` unaffected (flow routing); residual cap gap + inaccurate test comment overstating precomp reliability (aspirational + stale doc); stale dispatch comment + README omission (stale doc). Iterations: 1.
+**Blocker count:** 0 new blockers in current window (#157–#186). Lifetime total: 15 (last new blockers: #148 heredoc injection, #158 spoofable control-plane).
 
-- **#150** — 3 findings, 0 blockers. Findings: workflow comment claims completed A/B while CLAUDE.md/README say pending (aspirational + stale doc); README multiagent section omits Settings → Variables enablement path (stale doc); redundant `|| ''` fallback (nit). Iterations: 1.
+**Clean-PR counter status (current window):**
+- Active patterns (Aspirational, Flow routing, Stale doc): PR #158 had findings for all three → clean counters remain 0.
+- `Fragile inline enumerations and hardcoded counts in prompts` (archived): no hardcoded-count-in-prompt finding in #158; unreviewed #159–#186 don't advance the counter → remains at **27 clean**. REVIEW.md current.
+- `Self-review author mismatch` (archived): no finding → remains at **49 clean**. REVIEW.md current.
 
-- **#151** — 2 findings, 0 blockers. Findings: AIR_PLUGIN_ROOT guard placed after the command it protects — silent skip without `set -e` (flow routing / guard placement); Check E drift loop omits FIXED from status enumeration (symmetric branch / single source of truth). Iterations: 1.
-
-- **#152** — 12 findings (3 round 1 + 9 round 2 fresh review), 0 blockers. Round 1 (commit 122ff2a): wrong cursor style in `_paginate` (API / two-phase); redundant `_stores()` calls in migration loop (efficiency); stale `(MA)` qualifier. Round 2 (commit ccf5e06): `_read()` called before sha skip-check (efficiency / two-phase); missing beta header on Anthropic clients (API correctness); CLAUDE.md/wiki not updated (stale doc); org name in public repo (disclosure); named-tool vocabulary hardcoded without test (single source of truth + test coverage); default_config security-check not updated (stale doc); plus improvements and pre-existing. Iterations: 2.
-
-- **#154** — 6 findings, 0 blockers. Findings: `build_session_metadata` silently drops `repo=""` (API failure edge case); `[promote]` listed as stdout beneficiary but all prints go to stderr (aspirational — reproduced verbatim from #153); setup.py comment misidentifies IPC mechanism (aspirational — reproduced verbatim from #153); docstring asserts unverified external-product behaviour (aspirational); `create_kwargs` side-dict for one kwarg (single-call-site); docs reference "other 3 repos" (stale doc). Iterations: 1.
-
-- **#155** — 13 findings (3 round 1 + 10 round 2 new), 0 blockers. Round 1 (commit 1d2ecf7): docstring overstates "only content lines" (aspirational); symmetric `compute_diff_check_warnings` fix no regression test (flow routing / test coverage); churn assertion proves only "didn't raise" (test coverage). Round 2 (commit a860367) new findings: empty body causes 422 on REQUEST_CHANGES in salvage (API failure); active-session guard uses literal "running" vs TERMINAL_SESSION_STATUSES (single source of truth); conflict-marker backstop absent from salvage verdict path (flow routing); `_shutdown_started` never reset (async lifecycle); plus 6 more low/nit. Iterations: 2.
-
-- **#156** — 9 findings, 0 blockers. Findings: docs/architecture.md not updated (stale doc, 3 instances: commands tree, lib tree, assemble_solo_prompt move); version strings claim v1.31.0 while manifest 1.29.0 (stale doc + aspirational); root README not updated (stale doc); solo_prompt.py has no test file (test coverage); _split_frontmatter duplicated (single source of truth); else branch no exit (flow routing); --gate without --solo no guard (flow routing / unguarded combo); --solo auto-degrades silently (flow routing); CLI solo agent without restricted toolset (tool minimality). Iterations: 1.
-
-- **#158** — 9 findings, 1 blocker. Findings: spoofable prior body via un-scoped `## Code Review` selector with no `user.login` filter (blocker — control-plane); resurrected findings appended after `Reviewed at:` footer (low); CLI severity-pin fails open on exception (low — flow routing); `_PRIOR_STATUS_LINE_RE` duplicates status enum without cross-file test (low — single source of truth); no guard for malformed prior bodies (low — test coverage); plus 4 more low/nit covering strength/pre-existing matters. Iterations: 1.
-
-**Blocker count:** 2 new blockers (#148 heredoc injection, #158 spoofable control-plane). Lifetime total: 15.
-
-**Clean-PR counter corrections (this pass):**
-- `Aspirational comments and inaccurate-claim prose`: findings in #148, #149, #150, #154, #155, #156, #158 → clean counter remains 0.
-- `Flow routing gaps and symmetric-branch drift`: findings in #148, #149, #151, #155, #156, #158 → clean counter remains 0.
-- `Stale documentation references and metadata drift`: findings in #148, #149, #150, #152, #154, #155, #156 → clean counter remains 0.
-- `Fragile inline enumerations and hardcoded counts in prompts` (archived): no hardcoded-count-in-prompt finding in PRs #148–#158 → counter advances from 18 to **27 clean**. REVIEW.md updated.
-- `Self-review author mismatch` (archived): no finding in PRs #148–#158 → counter advances from 40 to **49 clean**. REVIEW.md updated.
-
-**Observations:** The new PRs (#148–#158) continue the established pattern of every reviewed PR triggering all three active author patterns simultaneously. The blocker rate held at ~2 blockers per 9 reviewed PRs (comparable to the ~13/35 = 37% rate historically; both new blockers were in different PRs). `managed/salvage_review.py` is a new high-finding file (8 findings in its first review), consistent with new orchestrator modules entering the hot-spot list on debut. The flow-routing pattern now includes the salvage verdict path as a recurring miss point: conflict-marker backstop absent (#155), active-session guard using a literal string instead of the shared constant (#155), and CLI severity-pin failing open on exception (#158) all follow the "managed fix lands, CLI path unaddressed" shape first seen in PR #51.
+**Observations:** PRs #159–#186 (28 PRs) include significant feature work — re-review ledger hardening (#161, #162), exposure floor gate (#180), direct-post mode (#185), coordinator haiku tier (#176), gate-orphan dismissal (#173), atomic learn claim-lock (#183) — but none received a formal air review, as all bypassed the `review_requested + air-machine` gate (fix PRs and release PRs typically do). The three active patterns (aspirational claims, flow routing gaps, stale doc) remain at 0 clean PRs with no resolution trajectory visible in the reviewed-PR set. The managed-only-fix shape continues to be the most consequential sub-form of flow routing: `meta.py claim` (PR #183) replaced the racy bump→check sequence managed-only; the CLI `review.md` Step 13 was also updated (per PR #183 body) but merits verification in the next reviewed PR that touches learn triggers.
