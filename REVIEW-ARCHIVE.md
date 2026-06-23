@@ -6,6 +6,10 @@ Older per-PR narrative spilled from REVIEW.md author-pattern entries per the inl
 
 ## VorobiovD — Aspirational comments and inaccurate-claim prose (older examples)
 
+PR #156: CLAUDE.md:114 and `review-solo.md:36` claimed "v1.31.0" / "--solo needs v1.31+" while `plugin.json` was 1.29.0 and a `feat:` bump yields 1.30.0 — wrong even after release-please fires; forward-attribution sub-form.
+
+PR #155: `_git()` docstring claimed "Replacement chars only ever land in content lines" — factually overstated; `git blame --line-porcelain`'s `author` header lines carry freeform `user.name` values that can be non-UTF-8. Parsing is still correct (ASCII-prefixed keys), but the "only ever" claim sets a false invariant for future maintainers.
+
 PR #147 (re-review 1 NEW-2): `_start_codex_task` docstring's "runs to first suspension point before caller proceeds" guarantee held only on Python ≥3.12 (on ≤3.11, `wait_for` wraps the coroutine in its own sub-task so one `sleep(0)` only steps the wrapper, not the body); CI ran 3.12 so CI was green while the claim was false on 3.11.
 
 PR #147 (initial review): five inline comments in `managed/review.py` described a codex-overlap that was not yet occurring while the event loop remained synchronously blocked throughout precomp — aspirational prose shipped ahead of the implementation by a review round.
@@ -36,11 +40,13 @@ PR #70 (assorted): a new instruction claiming it "mirrors the verifier's full-wh
 
 PR #51: "Re-use _PRIOR_STATUS_RE" comment above code that defined a fresh pattern; phantom carry-forward references; workflow comment claiming "degrades to no grouping" when the actual GHA behavior is the opposite.
 
-PR #41: promised silent-failure detection that can never trigger because the signal token never reaches the variable being checked (`AIR_WIKI_PUSH_FAILED`); aspirational "with margin" claims on a timeout cap that actually leaves only 2-4 min of headroom; "no production credentials" comment paired with code that inherits the full secret set.
+PR #41: promised silent-failure detection that can never trigger because the signal token never reaches the variable being checked (`AIR_WIKI_PUSH_FAILED`); aspirational "with margin" claims on a timeout cap that actually leaves only 2-4 min of headroom under 45 min; "no production credentials" comment paired with code that inherits the full secret set.
 
 ---
 
 ## VorobiovD — Flow routing gaps and symmetric-branch drift (older examples)
+
+PR #155 (round 2): conflict-marker backstop absent from `salvage_review.py` verdict path — production `review.py` applies `has_conflict_markers` after `should_request_changes`; salvage never fetches the diff, so a PR with unresolved conflict markers but no model-flagged findings can receive APPROVE from the salvage path.
 
 PR #151: `lib/verdict.py --decide` applies only `should_request_changes()` (the shared severity-aware body gate) but not `has_conflict_markers(diff, diff_check_warnings)` — managed mode applies this additional deterministic gate; a PR with unresolved conflict markers but no blocker findings is approved by the CLI path while managed forces REQUEST_CHANGES. Same managed-only-fix shape as PR #51 carry-forward.
 
@@ -71,6 +77,10 @@ PR #39: `review.md` getting an explicit `>>> AUTO-TRIGGER DECISION <<<` block wh
 ---
 
 ## VorobiovD — Stale documentation references and metadata drift (older examples)
+
+PR #154: `docs/improvement-roadmap.md:90` still referenced "the other 3 repos" without naming them after the generalization removed individual PAT names.
+
+PR #150: workflow comment claimed "2026-06-11 A/B completed" while `CLAUDE.md:111` and `managed/README.md:235` both described the A/B as still-pending; `managed/README.md` multiagent section omitted the `vars.AIR_MULTIAGENT` enablement path (the two sibling flags each have an explicit Settings → Variables paragraph).
 
 PR #155: `review.py` module docstring still said "runs sequentially BEFORE the coordinator session" after codex launch moved to overlap precomp; `managed/README.md:260-261` retained "sequential before the coordinator" wording.
 
