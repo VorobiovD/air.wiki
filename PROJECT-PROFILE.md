@@ -1,19 +1,20 @@
 # Project Profile — air
 
-Last updated: 2026-06-23, HEAD e15c9a14
+Last updated: 2026-06-26
 
 ## Overview
 
 **air** is a Claude Code plugin for automated PR code review with two distribution paths:
 
 1. **CLI Plugin** (`plugins/air/`) — runs locally in Claude Code, triggered manually with `/air:review` and `/air:learn`. Markdown agent prompts + JSON metadata + thin Python helpers in `lib/`.
-2. **Managed Agent** (`managed/`) — Python orchestrator that runs in Anthropic's cloud. Since v1.9.0 (PR #41), the Python driver does upstream prep and then hands off to a **single `air-coordinator` session** that dispatches the 4 specialists in parallel and the verifier as `callable_agents` sub-agents within one multi-agent runtime session (beta header `managed-agents-2026-04-01-research-preview`). Codex (optional) overlaps with precomp via `asyncio.to_thread` (since PR #147, Pattern B); its output is threaded into the coordinator user message as `<codex-findings>`. Optional `AIR_REVIEW_MODE=solo|both` (v1.21.0, PR #117) runs a single merged-lens `air-solo-reviewer` agent instead of (or alongside) the full coordinator pipeline. Optional `AIR_MA_COORDINATOR_MODEL=haiku` (v1.33.0, PR #176) routes the MA coordinator to a cheaper model. `AIR_POST_VERIFIER_BODY=1` (v1.36.0, PR #185) posts the verifier's body directly, bypassing coordinator relay. **Experimental `AIR_REVIEW_MODE=messages-api`** (v1.37.0, PR #187) runs a self-hosted agent loop (`managed/headless.py` + `plugins/air/lib/agent_loop.py`) with a sandboxed tool executor (`plugins/air/lib/tool_exec.py`) instead of the Anthropic Managed Agents API; opt-in, gated on `AIR_TARGET_REPO`. P1 (PR #189): precomp + pattern staging. P2 (PR #190): same-PR re-review mode + learning write-back (pattern_writer + meta.py counter). `managed/salvage_review.py` recovers finished reviews from orphaned sessions. Triggered by GitHub Actions on every PR.
+2. **Managed Agent** (`managed/`) — Python orchestrator that runs in Anthropic's cloud. Since v1.9.0 (PR #41), the Python driver does upstream prep and then hands off to a **single `air-coordinator` session** that dispatches the 4 specialists in parallel and the verifier as `callable_agents` sub-agents within one multi-agent runtime session (beta header `managed-agents-2026-04-01-research-preview`). Codex (optional) overlaps with precomp via `asyncio.to_thread` (since PR #147, Pattern B); its output is threaded into the coordinator user message as `<codex-findings>`. Optional `AIR_REVIEW_MODE=solo|both` (v1.21.0, PR #117) runs a single merged-lens `air-solo-reviewer` agent instead of (or alongside) the full coordinator pipeline. Optional `AIR_MA_COORDINATOR_MODEL=haiku` (v1.33.0, PR #176) routes the MA coordinator to a cheaper model. `AIR_POST_VERIFIER_BODY=1` (v1.36.0, PR #185) posts the verifier's body directly, bypassing coordinator relay. **Experimental `AIR_REVIEW_MODE=messages-api`** (v1.37.0, PR #187) runs a self-hosted agent loop (`managed/headless.py` + `plugins/air/lib/agent_loop.py`) with a sandboxed tool executor (`plugins/air/lib/tool_exec.py`) instead of the Anthropic Managed Agents API; opt-in, gated on `AIR_TARGET_REPO`. P1 (PR #189): precomp + pattern staging. P2 (PR #190): re-review mode + learning write-back. P3 (PR #193/194): UI/copy reviewer + Codex second-opinion. P4 (PR #195/200): `AIR_EXPECTED_REVIEWER` assertion + backfill verdict on at-head skip. Origin-anchor (PR #218): cross-round SHA-validated severity-pin for round-3+ re-reviews; CLI wired PR #220. Related-PRs context (PR #219): concurrent open-PR surface. `managed/salvage_review.py` recovers finished reviews from orphaned sessions. Triggered by GitHub Actions on every PR.
 
 Both paths use the same 5 agent prompts, push to the same wiki, and read from the same `.air-meta.json` counter. Distributed via the Claude Code marketplace (`/plugin marketplace add VorobiovD/air` then `/plugin install air@air`); CI consumers reference the reusable workflow `VorobiovD/air/.github/workflows/managed-review.yml@main`.
 
-- **Version:** 1.36.0 (1.37.0 / 1.38.0 release PRs open — PRs #187–#190 unreleased)
+- **Version:** 1.39.0 (released PR #213; PRs #214–#220 unreleased, targeting 1.40.0)
 - **Author:** Dmytro Vorobiov
 - **Commands:** `/air:review` (PR review, self-review, re-review, respond, solo), `/air:learn` (wiki cleanup + KAIROS history regeneration)
+- **Platform:** GitHub only (GitLab experimental support removed in PR #215)
 
 ## Languages
 
@@ -32,7 +33,7 @@ No Go, TypeScript, Terraform, SAM, Docker, or compiled code. The Python in `plug
 - **Claude Code plugin system** — markdown-based agent definitions with YAML frontmatter; subagents launched via `Task` tool; hooks registered through `hooks.json` (PreToolUse on Bash for `pre-commit-drift.py`)
 - **Anthropic Managed Agents API** (`anthropic` Python SDK) — `managed/review.py` creates/lists/calls agents and streams sessions for the cloud reviewer; the multi-agent coordinator uses the `callable_agents` runtime under beta header `managed-agents-2026-04-01-research-preview`
 - **Experimental self-hosted agent loop** (`plugins/air/lib/agent_loop.py`, `tool_exec.py`) — messages-API-based review loop that runs specialist and verifier agents directly against the Anthropic messages API without the Managed Agents runtime. Includes a sandboxed tool executor with `DENY_GLOBS` for secrets and a realpath jail. Opt-in via `AIR_REVIEW_MODE=messages-api`.
-- **GitHub CLI (`gh`)** and **GitLab CLI (`glab`)** — all VCS API interactions go through the platform CLIs; `commands/platform-gitlab.md` documents field-name translations
+- **GitHub CLI (`gh`)** — all VCS API interactions (GitLab experimental support removed in PR #215)
 - **GitHub Wiki** — pattern storage (REVIEW.md, REVIEW-HISTORY.md, PROJECT-PROFILE.md, GLOSSARY.md, ACCEPTED-PATTERNS.md, SEVERITY-CALIBRATION.md, plus `.air-meta.json` for the shared trigger counter)
 - **GitHub Actions** — `managed-review.yml` (reusable, consumed by other repos), `air-review.yml` (dogfood, gated on `review_requested` + `requested_reviewer.login == 'air-machine'`), `air-lib-tests.yml` (pytest CI for `plugins/air/lib/`), `release-please.yml` (automated tag + release on version bumps)
 - **release-please** — `googleapis/release-please-action` for automated version bumps and changelog generation; `extra-files` list defines the version-mirror set
@@ -87,6 +88,7 @@ air/
 │   ├── salvage_review.py                  # Post review from an orphaned session; drain REST events.list and submit verdict
 │   ├── pattern_writer.py                  # Deterministic per-review pattern updates to memory store (replaces coordinator TURN 3 wiki bash on store-backed repos)
 │   ├── render_store_to_wiki.py            # Deterministic store→wiki mirror render (inverse of migrate); produces REVIEW.md, GLOSSARY.md, etc. from the store
+│   ├── analyze_cache_ttl.py               # Analysis tool: re-prices CI/dry-run logs to measure cache-TTL cost savings (PR #204)
 │   ├── test-session.py                    # 9-test verification (repo, auth, blame, comment, wiki)
 │   ├── test-learn.py                      # Wiki clone/push verification
 │   ├── test-parallel.py                   # Smoke test for parallel sub-agent execution
@@ -100,7 +102,8 @@ air/
 │   ├── test-precomp.py                    # Tests for parallel blame/churn (S2) and codex-overlap orchestration (S1); 9 S2 + 3 S1 cases
 │   ├── test-multiagent.py                 # Tests for ThreadTracker dual-runtime, TURN-0 gate, sentinel injection-proofing, required-agents gate (added PR #148)
 │   ├── test-gate-orphan.py                # Tests for cross-account gate-orphan dismissal logic (added PR #173)
-│   ├── test-headless.py                   # Tests for headless path: post-path signatures, exit-code propagation, frontmatter robustness, token non-leak (added PR #187); precomp/patterns feeding (PR #189); re-review orchestration, ledger-pin, kill-switch (PR #190)
+│   ├── test-headless.py                   # Tests for headless path: post-path signatures, exit-code propagation, frontmatter robustness, token non-leak (added PR #187); precomp/patterns feeding (PR #189); re-review orchestration, ledger-pin, kill-switch (PR #190); backfill verdict, at-head skip (PR #200); origin-anchor chain, anti-spoof, compare-API error (PR #218); related-PRs fetch (PR #219)
+│   ├── test-agent-md.py                   # Tests for agent_md frontmatter parser: delegation identity, parse behavior (added PR #214)
 │   ├── prompts/
 │   │   └── learn-orchestrator.md          # Learn pipeline for cloud (single-agent flow)
 │   ├── README.md                          # Per-org setup, secrets, optional Codex
@@ -122,8 +125,7 @@ air/
     │   ├── review-self.md                 # Self-review flow (--self / --full / --fix), extracted in v1.4
     │   ├── review-respond.md              # Respond flow (--respond), extracted in v1.4
     │   ├── review-solo.md                 # Solo review flow (--solo / --gate), v1.30.0 (PR #156)
-    │   ├── learn.md                       # Wiki maintenance + KAIROS history (~477 lines)
-    │   └── platform-gitlab.md             # GitLab CLI/API field mappings (reference)
+    │   └── learn.md                       # Wiki maintenance + KAIROS history (~477 lines)
     ├── hooks/                             # Pre-commit drift-check hook (v1.6.0+)
     │   ├── hooks.json                     # PreToolUse registration on Bash
     │   ├── pre-commit-drift.py            # Narrows to `git commit`, routes custom/built-in
@@ -135,7 +137,9 @@ air/
         ├── pattern_lifecycle.py           # Deterministic author-pattern lifecycle ops (counter mechanics without LLM judgment)
         ├── solo_prompt.py                 # Solo-reviewer prompt assembly — shared by CLI and managed (PR #156)
         ├── verdict.py                     # Stdlib-only verdict gating: parse body + APPROVE/REQUEST_CHANGES decision; shared by CLI --decide and managed (PR #156, PR #158)
+        ├── agent_md.py                    # THE agents/*.md frontmatter parser — single source for solo_prompt / setup / headless (PR #214)
         ├── agent_loop.py                  # Self-hosted agent loop for messages-api mode: manages turn cycle, tool dispatch, cache-breakpoint rotation, max_turns cap (PR #187)
+        ├── diff_hygiene.py                # Shared diff preprocessing: stub generated/vendored files, byte-cap, lockfile preservation; CLI entry point via --diff-file (PR #217)
         ├── tool_exec.py                   # Sandboxed tool executor for messages-api mode: Read, Grep, Glob, Bash (git-only); DENY_GLOBS for secrets, realpath jail, path-arg + pathspec screen (PR #187)
         └── tests/
             ├── test_meta.py               # Pytest cases: trigger branches, JSON evolution, boundary values
@@ -143,6 +147,7 @@ air/
             ├── test_pattern_lifecycle.py  # Pytest: lifecycle counter mechanics (strengthen, decline, archive)
             ├── test_wiki_git.py           # Pytest: clone, commit_meta retry, configure_identity
             ├── test_pr_conversation.py    # Pytest cases: bot-self filter, prefix anchoring, prompt-injection regression
+            ├── test_diff_hygiene.py       # Pytest cases: stub decisions, byte-cap, lockfile preservation, _main() CLI entry (added PR #217)
             └── test_tool_exec.py          # Pytest adversarial cases (30+): realpath jail, DENY_GLOBS, deny-glob direction, pathspec bypass forms (added PR #187)
 ```
 
@@ -188,8 +193,8 @@ air/
 
 ## Test Locations
 
-- **Pytest (CI-run)**: `plugins/air/lib/tests/test_meta.py` (trigger branches, JSON evolution, boundary values), `plugins/air/lib/tests/test_meta_store.py` (memory-store-backed meta), `plugins/air/lib/tests/test_pattern_lifecycle.py` (lifecycle counter mechanics), `plugins/air/lib/tests/test_wiki_git.py` (clone, `commit_meta` retry, identity config), `plugins/air/lib/tests/test_pr_conversation.py` (bot-self filtering, anchored-prefix matching, prompt-injection regression for smuggled `</conv-comment>`, body truncation, 100-entry cap). Wired through `.github/workflows/air-lib-tests.yml`. New in PR #187: `plugins/air/lib/tests/test_tool_exec.py` (30+ adversarial cases: realpath jail, DENY_GLOBS screen, deny-glob comparison direction, pathspec magic/wildcard/path-arg bypass forms, `--no-index` block, tool-output tag escape).
-- **Pytest (CI-run, `managed/`)**: `managed-tests.yml` (added PR #146) runs the network-free managed suites on PRs touching `managed/**`: `test-extract.py`, `test-ui-scope.py`, `test-promote-fastpath.py`, `test-render.py`, `test-reliability.py`, `test-verdict.py`, `test-cost-wins.py`, `test-precomp.py` (added PR #147), `test-multiagent.py` (added PR #148), `test-gate-orphan.py` (added PR #173), `test-headless.py` (added PR #187; covers post-path signatures, exit-code propagation, frontmatter robustness, token non-leak, precomp/pattern staging PR #189, re-review orchestration + ledger-pin + kill-switch PR #190). Requires `managed/requirements.txt` installed; Python 3.12. No live API calls — all seams are mocked. **Note:** `managed-tests.yml` path trigger should include `plugins/air/lib/**` since `test-headless.py` imports from both `managed/` and `lib/`; a change to `agent_loop.py` or `tool_exec.py` alone will not trigger the suite (PR #187 round-5 #6).
+- **Pytest (CI-run)**: `plugins/air/lib/tests/test_meta.py`, `test_meta_store.py`, `test_pattern_lifecycle.py`, `test_wiki_git.py`, `test_pr_conversation.py` (bot-self filtering, prompt-injection regression). New in PR #187: `test_tool_exec.py` (30+ adversarial sandbox cases). New in PR #217: `test_diff_hygiene.py` (stub decisions, byte-cap, lockfile, `_main()` CLI entry). Wired through `.github/workflows/air-lib-tests.yml`.
+- **Pytest (CI-run, `managed/`)**: `managed-tests.yml` (added PR #146) runs network-free managed suites on PRs touching `managed/**`: `test-extract.py`, `test-ui-scope.py`, `test-promote-fastpath.py`, `test-render.py`, `test-reliability.py`, `test-verdict.py`, `test-cost-wins.py`, `test-precomp.py` (PR #147), `test-multiagent.py` (PR #148), `test-gate-orphan.py` (PR #173), `test-headless.py` (PR #187+; also covers origin-anchor PR #218, related-PRs PR #219), `test-agent-md.py` (PR #214). Requires `managed/requirements.txt` installed; Python 3.12. No live API calls. **Note:** `managed-tests.yml` path trigger should include `plugins/air/lib/**` since `test-headless.py` imports from both `managed/` and `lib/`.
 - **Manual smoke tests** (`managed/`): `test-session.py` (9-test API verification), `test-learn.py` (wiki round-trip), `test-parallel.py` (parallel sub-agent execution — also doubles as readiness probe for the `callable_agents` runtime). These make live API calls and require `AIR_BOT_TOKEN` / a live Anthropic endpoint — manual-run only.
 - **Dogfooding**: `air-review.yml` runs the managed reviewer on this repo's own PRs (gated on `review_requested` + `requested_reviewer.login == 'air-machine'` to keep cost predictable).
 

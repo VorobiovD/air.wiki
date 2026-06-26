@@ -6,6 +6,16 @@ Older per-PR narrative spilled from REVIEW.md author-pattern entries per the inl
 
 ## VorobiovD — Aspirational comments and inaccurate-claim prose (older examples)
 
+PR #190: inline comment in `managed/headless.py` read "hard deterministic guarantee — the gate can only get stricter, never un-gate" for the severity carry-forward / pin path; the code correctly hedges with `if ledger:` and "Empty ledger (fresh/kill-switch) ⇒ no-op" in the same block, but the comment dropped the qualification. Same shape as PR #158 ("HARD deterministic guarantee" for the same `pin_and_resurrect` function), now on the headless path.
+
+PR #189: `CLAUDE.md` "context parity (the 'pattern-blind' gap closed)" overstates the delivered scope — only P1 precomp+patterns parity was delivered; codex findings, re-review inter-diff, `<prior-review>` block, `pattern_writer` post-review updates, and `meta.py` learn-trigger calls are all listed as follow-ups. The headline claim "closing the pattern-blind gap" does not match "P1 parity" delivered.
+
+PR #187: inline comment in `_deny_glob_check` claimed "refs / SHAs / `--` never match a sensitive deny-glob" while `*secret*` and `*credential*` are broad substring wildcards that match ref names like `feature/credential-rotation` — false safety claim for a security-critical gate. Similarly, `glob()`'s "parity with read/grep" comment was inaccurate: glob had parity with `read` (both check full relative path), but `grep` checks only basename — the comment overstated the uniformity.
+
+PR #204: nit #8 — `t_prev` comment in `agent_loop.py` read "start of the previous turn" but was actually the *end* of the previous turn (set after `get_final_message()` returns); each reported gap includes the current turn's full API-call duration. nit #9 — PR body stated "≥10 files or ≥80KB diff" calibration while the code defaults to 25 files / 250 KB — the PR body was the first stop for a maintainer tuning the cutoff.
+
+PR #197: nit #4 — `find_prior_review` docstring overstated the `id` tiebreak as a backstop for missing `created_at`: `max(key=(created_at or "", id or 0))` is a tuple comparison where a missing-`created_at` still sorts to minimum regardless of `id`; the `id` only breaks same-second ties. nit #5 — closing summary in `pin_and_resurrect` said "the guard still can only make the gate stricter" after the PR added a cross-region exemption that explicitly loosens the gate for touched-file cross-region fixes.
+
 PR #158: CLAUDE.md and the PR body claimed "HARD deterministic guarantee … closing re-review's #1 failure mode" for severity carry-forward, but `build_carry_forward_ledger` only reads `### Previous Findings Status` entries — a round-1 fresh review has no such block, so the first re-review (round 2) has empty ledger → pin_and_resurrect is a no-op. The "#1 failure mode" is entirely unguarded at the transition named most frequently.
 
 PR #156: CLAUDE.md:114 and `review-solo.md:36` claimed "v1.31.0" / "--solo needs v1.31+" while `plugin.json` was 1.29.0 and a `feat:` bump yields 1.30.0 — wrong even after release-please fires; forward-attribution sub-form.
@@ -79,6 +89,22 @@ PR #39: `review.md` getting an explicit `>>> AUTO-TRIGGER DECISION <<<` block wh
 ---
 
 ## VorobiovD — Stale documentation references and metadata drift (older examples)
+
+PR #214: `agent_md.py` absent from both `CLAUDE.md` and `docs/architecture.md` lib/ inventories despite both files being touched in this PR for version/changelog reasons; the module docstring already uses the same "THE …" framing as listed sibling modules.
+
+PR #209: PR changed `AIR_HEADLESS_TTL_FILES`/`AIR_HEADLESS_TTL_BYTES` defaults to `0` (opt-in disabled) and made `auto` always resolve to `5m`, but `managed/README.md:200` still documented the old defaults (25 files / 250 KB / "5m unless heavy, then 1h"), and `CLAUDE.md:41` and `:123` still described the auto-1h behavior as the default — wrong TTL model propagates to every contributor and reviewer.
+
+PR #204: Three new env vars (`AIR_HEADLESS_CACHE_TTL`, `AIR_HEADLESS_TTL_FILES`, `AIR_HEADLESS_TTL_BYTES`) absent from `managed/README.md`'s headless knobs block; `CLAUDE.md:41` still described `agent_loop.py` as `(1h cache, thinking round-trip)` and `CLAUDE.md:123` still said "unlocks the 1h cache" / "Cost is COMPARABLE to managed (not cheaper)" — both inaccurate after auto-selection and the measured 17% write-cost reduction.
+
+PR #200: `managed/README.md:201` still listed "Still follow-ups: Codex, promote-fastpath, cross-repo re-review, both-mode, and the UI/copy lens" after all but promote-fastpath were completed; `docs/architecture.md:70` test-headless entry incomplete.
+
+PR #197: CLI `review.md` Step 4 comment still said "GitHub's default sort is ASC, so without it a chatty PR's `--paginate` walks oldest-to-newest" while the managed docstring (updated by this PR) explicitly states "this per-issue endpoint IGNORES sort/direction … always returns ASCENDING by id — the params are kept only for URL symmetry." After this PR both sides made contradictory claims.
+
+PR #190: `managed/README.md`, `.github/workflows/managed-review.yml`, and `docs/architecture.md` all still described headless as "fresh full reviews only" after P2 (re-review mode + learning write-back) merged; CLAUDE.md was updated in the diff, these three were not.
+
+PR #187: `managed/headless.py`, `plugins/air/lib/agent_loop.py`, and `plugins/air/lib/tool_exec.py` absent from CLAUDE.md's project structure tree and "Key Design Decisions" section; also absent from PROJECT-PROFILE.md's structure table, Services/Components table, and Test Locations. The workflow's description was updated but the canonical documentation files remained stale.
+
+PR #156: `docs/architecture.md` missed `review-solo.md` in the commands/ tree, `solo_prompt.py` in the lib/ tree, the `--solo`/`--gate` Modes table entry; version strings in CLAUDE.md:114 and `review-solo.md:36` claimed "v1.31.0" while `plugin.json` was 1.29.0; root `README.md` usage block not updated with `--solo`.
 
 PR #154: `docs/improvement-roadmap.md:90` still referenced "the other 3 repos" without naming them after the generalization removed individual PAT names.
 
