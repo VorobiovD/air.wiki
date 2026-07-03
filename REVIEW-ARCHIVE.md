@@ -54,6 +54,8 @@ PR #51: "Re-use _PRIOR_STATUS_RE" comment above code that defined a fresh patter
 
 PR #41: promised silent-failure detection that can never trigger because the signal token never reaches the variable being checked (`AIR_WIKI_PUSH_FAILED`); aspirational "with margin" claims on a timeout cap that actually leaves only 2-4 min of headroom under 45 min; "no production credentials" comment paired with code that inherits the full secret set.
 
+PR #217: nit #3 — CLAUDE.md bullet said the CLI "pipes its three diff saves through `diff_hygiene.py --diff-file`" and "The ledger diff MUST be hygiene'd identically," but all three review.md invocations are behind a best-effort resolvability guard; Step 4 itself labels this "Best-effort — skip if the plugin lib isn't resolvable." nit #7 — `verdict.py` comment read "falls back to the raw body... so it never false-gates" without the qualification "never worse than before".
+
 ---
 
 ## VorobiovD — Flow routing gaps and symmetric-branch drift (older examples)
@@ -85,6 +87,30 @@ PR #51: managed-only carry-forward suppression of repeated NOT FIXED to DEFERRED
 PR #40: `[ -d "$AIR_PLUGIN_ROOT" ]` guard present in `review-respond.md` but missing in `review.md`; bash `BOT_LOGIN` probe single-page + un-anchored prefix where the Python merger paginates fully + uses anchored `BOT_REVIEW_PREFIXES`; managed `fetch_issue_comments` URL lacks `sort=created&direction=desc`.
 
 PR #39: `review.md` getting an explicit `>>> AUTO-TRIGGER DECISION <<<` block while `review-self.md`'s symmetric branch enforces the same skip via a bash comment; new `$AIR_PLUGIN_ROOT` invocation added to `learn.md` Step 7 without the matching derivation in Step 0.
+
+PR #217: low #3 — `_build_review_chain` used `body.startswith("## Code Review")` without trailing `\n`, drifting from `pr_conversation.BOT_REVIEW_PREFIXES` already imported at module level; `extract_reviewed_at_sha` backstop reduces practical impact but the pattern recurs.
+
+PR #218: low #3 — same unanchored `startswith("## Code Review")` miss in `_build_review_chain`, this time for the origin-anchor chain walk.
+
+PR #219: low #3 — `[headless]` related-PRs status line wrote to `sys.stderr` while every other non-`[warn]` precompute telemetry line goes to stdout; inherited `file=sys.stderr` from the `[warn]` line directly above it.
+
+PR #220: low #2 — Step 2.5 jq filter in `review.md` used `.body|startswith("## Code Review")` without trailing `\n`, while `BOT_REVIEW_PREFIXES` (already imported) anchors with `\n` to reject lookalikes such as `## Code Reviewers Guide`.
+
+---
+
+## VorobiovD — Fragile inline enumerations and hardcoded counts in prompts (older examples)
+
+PR #12: review.md Agent N summary enumerates specific items that drift on checklist updates.
+
+PR #23: verifier template hardcodes `**1. … **2. … **3.` per section.
+
+PR #38: verifier prompt says "4 specialist reviewers" while 5 finding-blocks are attached.
+
+PR #41: coordinator.md TURN 1/2 hard-pins "4 specialist findings" and lists all 4 specialists by literal name (#5, partial-fix re2 #5 left "4" at coordinator.md L3/L8/L18/L20/L34); managed/review.py `"(4 Claude specialists + codex)"` repeated across log/template sites and `setup.py` comment misnumbering callable_agents as "all 5 specialists"; verifier_task f-strings hardcoded the same phrase instead of `len(SPECIALIST_AGENTS)`; `coordinator.md:3` "Delegates 4 specialists" stale after de-hardcoding (re2).
+
+PR #51: carry-forward emit text says "2+ consecutive rounds" coupling user-visible text to logic — extract to `CARRY_FORWARD_THRESHOLD = 2`.
+
+PR #187: `MODEL_ALIASES` dict defined byte-for-byte in `headless.py` independent of `managed/setup.py`; `SPECIALISTS` list an independent copy of `SPECIALIST_AGENTS`; blocker-lens gate hardcodes safety-critical subset as a string literal.
 
 ---
 
@@ -149,3 +175,13 @@ PR #39: missed `CLAUDE.md:68`, `README.md:239`, `plugins/air/README.md:218` for 
 PR #34: missed 4 mirror sites for "What's New".
 
 PR #20: left 5 mirror docs stale.
+
+PR #218: low #6 — `managed/README.md:231` still described round-3+ re-reviews as "pure number-identity (INDETERMINATE)"; README:242 said "cross-round anchor tracking for carried findings is v2" as if v2 were future; `AIR_ORIGIN_ANCHOR` kill switch undocumented; `docs/architecture.md:51` listed `verdict.py`'s public API without `find_origin`.
+
+PR #219: medium #1 — `AIR_RELATED_PRS` kill switch called out by name in the PR body as the zero-deploy opt-out, documented in CLAUDE.md, but absent from `managed/README.md`'s headless-knobs reference block. Every other default-ON kill switch has a dedicated section; this one had none.
+
+PR #220: low #3 — CLAUDE.md v2 origin-anchor bullet ended "17 new tests"; this PR added 3 more tests bringing the total to at least 20 (the count was not bumped).
+
+PR #224: medium #1 — `docs/architecture.md` file listing not updated with `learn_headless.py` or `test-learn-headless.py`. medium #2 — `managed/README.md` missing four new env-var knobs (`AIR_LEARN_MODEL`, `AIR_LEARN_PARALLELISM`, `AIR_LEARN_MAX_TOKENS`, `AIR_LEARN_MIN_KEEP`) and the headless-learn routing condition — parallel to PR #219 medium #1.
+
+PR #229: low #2 — `managed/README.md` and CLAUDE.md missing the new `[cost]`/`[learn] complete` log-line contract that air-stats parses.
