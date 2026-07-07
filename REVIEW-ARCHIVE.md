@@ -56,6 +56,12 @@ PR #41: promised silent-failure detection that can never trigger because the sig
 
 PR #217: nit #3 — CLAUDE.md bullet said the CLI "pipes its three diff saves through `diff_hygiene.py --diff-file`" and "The ledger diff MUST be hygiene'd identically," but all three review.md invocations are behind a best-effort resolvability guard; Step 4 itself labels this "Best-effort — skip if the plugin lib isn't resolvable." nit #7 — `verdict.py` comment read "falls back to the raw body... so it never false-gates" without the qualification "never worse than before".
 
+PR #218: nit #7 — CLAUDE.md "v1 limits:" clause said "a legit late fix on a carried finding stays NOT FIXED until cleared via DISPUTED/override" in present tense, while the adjacent v2 paragraph resolves exactly that case.
+
+PR #219: medium #2 — `fetch_related_prs` sibling-file pagination described in the docstring as "≤max_scan files-per-sibling REST calls" and in README as "BOUNDED", but the inner `_github_paginate` call passed no `max_pages`, so the actual worst-case was `max_scan × ceil(sibling_files / 100)` — up to 1,500 file-fetch calls for repos with large open PRs.
+
+PR #241: low #4 — `dismiss_stale_air_verdicts` docstring's leading sentence, "The posting account's own prior reviews are auto-superseded by GitHub and left alone," reads as unconditional but is only true when `include_own=False`; the qualifying paragraph a few lines below does clarify the override, but a skim-reader could walk away with the stale claim.
+
 ---
 
 ## VorobiovD — Flow routing gaps and symmetric-branch drift (older examples)
@@ -96,6 +102,8 @@ PR #219: low #3 — `[headless]` related-PRs status line wrote to `sys.stderr` w
 
 PR #220: low #2 — Step 2.5 jq filter in `review.md` used `.body|startswith("## Code Review")` without trailing `\n`, while `BOT_REVIEW_PREFIXES` (already imported) anchors with `\n` to reject lookalikes such as `## Code Reviewers Guide`.
 
+PR #224: low #4 — `_run_learn_sync` re-derived the review architecture by reading `os.environ.get("AIR_REVIEW_MODE", "")` directly instead of using the `review_arch` value already computed from `args.mode or os.environ...` in `run_review`; a caller passing `--mode messages-api` without also setting the env var silently mis-routed to the wrong learn path.
+
 ---
 
 ## VorobiovD — Fragile inline enumerations and hardcoded counts in prompts (older examples)
@@ -111,6 +119,8 @@ PR #41: coordinator.md TURN 1/2 hard-pins "4 specialist findings" and lists all 
 PR #51: carry-forward emit text says "2+ consecutive rounds" coupling user-visible text to logic — extract to `CARRY_FORWARD_THRESHOLD = 2`.
 
 PR #187: `MODEL_ALIASES` dict defined byte-for-byte in `headless.py` independent of `managed/setup.py`; `SPECIALISTS` list an independent copy of `SPECIALIST_AGENTS`; blocker-lens gate hardcodes safety-critical subset as a string literal.
+
+PR #204: `_HAIKU_LABELS = {"git-history-reviewer"}` in `analyze_cache_ttl.py` hardcodes a tier snapshot — all other labels priced as Sonnet even though `code-reviewer`/`security-auditor` are temporarily on Sonnet and will revert to Opus when rate-limiting lifts, silently mispricing by 40–70% with no warning.
 
 ---
 
@@ -185,3 +195,13 @@ PR #220: low #3 — CLAUDE.md v2 origin-anchor bullet ended "17 new tests"; this
 PR #224: medium #1 — `docs/architecture.md` file listing not updated with `learn_headless.py` or `test-learn-headless.py`. medium #2 — `managed/README.md` missing four new env-var knobs (`AIR_LEARN_MODEL`, `AIR_LEARN_PARALLELISM`, `AIR_LEARN_MAX_TOKENS`, `AIR_LEARN_MIN_KEEP`) and the headless-learn routing condition — parallel to PR #219 medium #1.
 
 PR #229: low #2 — `managed/README.md` and CLAUDE.md missing the new `[cost]`/`[learn] complete` log-line contract that air-stats parses.
+
+PR #234: low #1 — `managed/README.md`'s headless-knobs sentence listed every opt-in env var except the two new stream-retry ones (`AIR_STREAM_RETRY_ATTEMPTS`, `AIR_STREAM_RETRY_BACKOFF`), documented in CLAUDE.md but not the README operators check first.
+
+PR #238: low #1 — new `AIR_SONNET_INTRO_PRICING` kill switch folded into existing prose instead of getting its own dedicated `###` section like every sibling kill switch — lighter recurrence of the PR #219 medium #1 shape.
+
+PR #243: low #2/#3 — `managed/air-learn-cron.caller.yml.example` and `managed/README.md` not updated for the new single-variable, no-code-edit go-live behavior; both fixed in re-review.
+
+PR #244: medium #3 — `managed/README.md`'s cross-region-exemption section described only the pre-v3 anchor-only behavior, silent on the new referenced-files union and the `_PIN_REWRITE_MARKER` annotation. New medium (round 3) — `CLAUDE.md`'s v3 bullet claimed round-3+ cross-file was still "a possible follow-up" after this PR shipped exactly that, made stale by the PR's own diff not touching CLAUDE.md.
+
+PR #247: medium #1 — trust-gate behavior (custom-script trust marker + secret-free env) not reflected in the pre-commit hook's own docstring, README's "Controls" section, or CLAUDE.md — all three still described the pre-PR unconditional-run model. low #8 — `managed/session_runner.py` comment referenced the old, now-superseded `anthropic>=0.93.0` pin.
