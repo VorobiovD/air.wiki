@@ -1,6 +1,6 @@
 # Project Profile — air
 
-Last updated: 2026-07-07, HEAD 69fcec0
+Last updated: 2026-07-08, HEAD e3242f1
 
 ## Overview
 
@@ -11,7 +11,7 @@ Last updated: 2026-07-07, HEAD 69fcec0
 
 Both paths use the same agent prompts, push to the same wiki (or memory store, for store-backed repos), and read from the same `.air-meta.json` counter. Distributed via the Claude Code marketplace (`/plugin marketplace add VorobiovD/air` then `/plugin install air@air`); CI consumers reference the reusable workflow `VorobiovD/air/.github/workflows/managed-review.yml@main`.
 
-- **Version:** 1.46.0
+- **Version:** 1.46.1
 - **Author:** Dmytro Vorobiov
 - **Commands:** `/air:review` (PR review, self-review, re-review, respond, solo), `/air:learn` (wiki cleanup + KAIROS history regeneration)
 - **Platform:** GitHub only (GitLab experimental support removed)
@@ -64,6 +64,7 @@ air/
 │       ├── air-lib-tests.yml              # pytest CI for plugins/air/lib/
 │       ├── managed-tests.yml              # pytest CI for managed/ (network-free suites)
 │       ├── air-learn-cron.yml             # Reusable out-of-band learn (list/dry-run/live), single-repo-scoped
+│       ├── drift-checks.yml               # Runs .air-checks.sh (Checks A-I) in CI — closes the pre-commit-hook-bypass gap
 │       └── release-please.yml             # Automated version bump + tag + release
 ├── .claude-plugin/
 │   └── marketplace.json                   # Marketplace distribution
@@ -151,6 +152,7 @@ air/
         ├── diff_hygiene.py                # Shared diff preprocessing: stub generated/vendored files, byte-cap, lockfile preservation; CLI entry point via --diff-file
         ├── tool_exec.py                   # Sandboxed tool executor for messages-api mode: Read, Grep, Glob, Bash (git-only); DENY_GLOBS for secrets, realpath jail, path-arg + pathspec screen
         ├── wiki_cap.py                    # Deterministic wiki bloat-cap: cap_files/cap_dir, per-file byte ceilings, safe class-aware trims, fail-open; called by render_store_to_wiki, learn.py, and CLI learn.md Step 6
+        ├── env.py                         # Tolerant AIR_* env parsing (env_int/env_float/env_bool) + report_env() unknown-key drift warning; stdlib-only, no intra-package imports
         └── tests/
             ├── test_meta.py               # Pytest cases: trigger branches, JSON evolution, boundary values
             ├── test_meta_store.py         # Pytest: memory-store-backed meta operations
@@ -160,7 +162,9 @@ air/
             ├── test_diff_hygiene.py       # Pytest cases: stub decisions, byte-cap, lockfile preservation, _main() CLI entry
             ├── test_tool_exec.py          # Pytest adversarial cases (30+): realpath jail, DENY_GLOBS, deny-glob direction, pathspec bypass forms
             ├── test_agent_md.py           # Pytest: frontmatter parsing, model/speed parsing, lru_cache behavior
-            └── test_wiki_cap.py           # Pytest: byte-ceiling enforcement, safe trim ladder, fail-open + [cap][warn], idempotence, kill switch
+            ├── test_wiki_cap.py           # Pytest: byte-ceiling enforcement, safe trim ladder, fail-open + [cap][warn], idempotence, kill switch
+            ├── test_env.py                # Pytest: env_int/env_float/env_bool byte-identical fallback + warn-once, report_env unknown-key detection
+            └── test_pre_commit_hook.py    # Pytest: hook security posture — secret-free script env, out-of-band trust gate, end-to-end untrusted-script-not-run proof
 ```
 
 ## Services / Components
@@ -208,10 +212,11 @@ air/
 
 ## Test Locations
 
-- **Pytest (CI-run)**: `plugins/air/lib/tests/test_meta.py`, `test_meta_store.py`, `test_pattern_lifecycle.py`, `test_wiki_git.py`, `test_pr_conversation.py` (bot-self filtering, prompt-injection regression), `test_tool_exec.py` (30+ adversarial sandbox cases), `test_diff_hygiene.py` (stub decisions, byte-cap, lockfile, `_main()` CLI entry), `test_agent_md.py`, `test_wiki_cap.py` (byte-ceiling enforcement, safe trim ladder, fail-open, idempotence). Wired through `.github/workflows/air-lib-tests.yml`.
-- **Pytest (CI-run, `managed/`)**: `managed-tests.yml` runs network-free managed suites on PRs touching `managed/**`: `test-extract.py`, `test-ui-scope.py`, `test-promote-fastpath.py`, `test-render.py`, `test-reliability.py`, `test-verdict.py`, `test-cost-wins.py`, `test-precomp.py`, `test-multiagent.py`, `test-gate-orphan.py`, `test-headless.py` (also covers origin-anchor, related-PRs, `AIR_NO_APPROVE`), `test-agent-md.py`, `test-agent-loop.py`, `test-learn-cron.py`, `test-learn-headless.py`. Requires `managed/requirements.txt` installed; Python 3.12. No live API calls. **Note:** `managed-tests.yml` path trigger should include `plugins/air/lib/**` since `test-headless.py` imports from both `managed/` and `lib/`.
+- **Pytest (CI-run)**: `plugins/air/lib/tests/test_meta.py`, `test_meta_store.py`, `test_pattern_lifecycle.py`, `test_wiki_git.py`, `test_pr_conversation.py` (bot-self filtering, prompt-injection regression), `test_tool_exec.py` (30+ adversarial sandbox cases), `test_diff_hygiene.py` (stub decisions, byte-cap, lockfile, `_main()` CLI entry), `test_agent_md.py`, `test_wiki_cap.py` (byte-ceiling enforcement, safe trim ladder, fail-open, idempotence), `test_env.py` (tolerant parsing fallback/warn-once, unknown-key drift), `test_pre_commit_hook.py` (secret-free script env, trust gate, untrusted-script-not-run). Wired through `.github/workflows/air-lib-tests.yml`.
+- **Pytest (CI-run, `managed/`)**: `managed-tests.yml` runs network-free managed suites on PRs touching `managed/**` or `plugins/air/lib/**`: `test-extract.py`, `test-ui-scope.py`, `test-promote-fastpath.py`, `test-render.py`, `test-reliability.py`, `test-verdict.py`, `test-cost-wins.py`, `test-precomp.py`, `test-multiagent.py`, `test-gate-orphan.py`, `test-headless.py` (also covers origin-anchor, related-PRs, `AIR_NO_APPROVE`), `test-agent-md.py`, `test-agent-loop.py`, `test-learn-cron.py`, `test-learn-headless.py`. Requires `managed/requirements.txt` installed; Python 3.12. No live API calls.
 - **Manual smoke tests** (`managed/`): `test-session.py` (9-test API verification), `test-learn.py` (wiki round-trip), `test-parallel.py` (parallel sub-agent execution — also doubles as readiness probe for the `callable_agents` runtime). These make live API calls and require `AIR_BOT_TOKEN` / a live Anthropic endpoint — manual-run only.
 - **Dogfooding**: `air-review.yml` runs the managed reviewer on this repo's own PRs (gated on `review_requested` + `requested_reviewer.login == 'air-machine'` to keep cost predictable).
+- **CI drift checks**: `drift-checks.yml` runs `.air-checks.sh` (Checks A-I) on every PR/push to main, independent of the local pre-commit hook — closes the bypass gap for `--no-verify`, non-Claude commits, and GitHub-web edits.
 
 No live `/air:review` integration tests — testing is dogfood-driven (run on PRs, observe).
 
@@ -224,6 +229,7 @@ No live `/air:review` integration tests — testing is dogfood-driven (run on PR
 | `air-lib-tests.yml` | Pytest CI for `plugins/air/lib/` on PRs touching `lib/**` |
 | `managed-tests.yml` | Pytest CI for network-free `managed/test-*.py` suites on PRs touching `managed/**`; Python 3.12, no secrets needed |
 | `air-learn-cron.yml` | Reusable `workflow_call` for out-of-band learn (list/dry-run/live), single-repo-scoped; private fleet repos call it via their own `air-learn-cron.caller.yml` on their own schedule with their own secrets — never enumerates the fleet or carries a fleet-wide token |
+| `drift-checks.yml` | Runs `.air-checks.sh` (Checks A-I: version mirrors, gate-anchor lockstep, frozen-contract locks) on every PR/push to main — catches drift from commits that bypass the local pre-commit hook |
 | `release-please.yml` | release-please-action: opens release PR on every push to main; merging that PR tags + creates a GitHub Release |
 
 Plugin distribution: push to `main`. Marketplace consumers receive updates automatically. Managed-agent consumers reference `@main` (or pin to a release SHA) in their workflow `uses:`.
@@ -237,7 +243,7 @@ Plugin distribution: push to `main`. Marketplace consumers receive updates autom
 ## Manifest Files
 
 Present:
-- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.36.0)
+- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.46.1)
 - `.claude-plugin/marketplace.json` — marketplace listing
 - `plugins/air/hooks/hooks.json` — Claude Code hook registration
 - `.release-please-config.json`, `.release-please-manifest.json` — release-please state

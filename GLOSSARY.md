@@ -1,6 +1,6 @@
 # Project Glossary — Domain Terms
 
-Last updated: 2026-07-07, HEAD 69fcec0
+Last updated: 2026-07-08, HEAD e3242f1
 
 | Term | Definition | Context |
 |---|---|---|
@@ -190,3 +190,6 @@ Last updated: 2026-07-07, HEAD 69fcec0
 | `_defang_control_tags` / `_WRAPPER_TAG_RE` | Regex-based (not string-replace) neutralizer for a literal `<untrusted-tool-output>`/`</untrusted-tool-output>` appearing inside wrapped tool content, breaking the tag's angle brackets so it can't close the frame early (PR #245). …|
 | custom-script trust gate / `AIR_TRUSTED_CHECKS` | Pre-commit hook control requiring an executable `.air-checks.sh` to also be explicitly trusted (a `<git-dir>/air-checks.trusted` marker OR the repo root listed in `$AIR_TRUSTED_CHECKS`) before it runs; …|
 | decorated-heading gate hardening (`_BLOCKERS_SECTION_RE`, CHK-I) | Multi-round hardening (PR #248/#249) of the blocker-counting gate so a decorated re-review heading (`#### Blockers`) doesn't silently count 0 blockers ("H5 fail-open"). …|
+| `env.py` / `env_int`/`env_float`/`env_bool` | Tolerant `AIR_*` env parsing: a typo'd VALUE (e.g. `AIR_DIFF_MAX_BYTES=500k`) warns once and falls back to the default instead of raising `ValueError` at import and killing the job. `env_bool`'s token sets are byte-identical to the pre-existing hand-rolled truthiness idioms, so routing a site through it never changes the gate. | `plugins/air/lib/env.py` |
+| `report_env` | Startup drift report scanning the environment for `AIR_*` keys absent from the known-registry — catches a typo'd NAME (e.g. `AIR_NO_APROVE`) that would otherwise silently no-op with zero signal. Reports key NAMES only, never values, so it's safe to run with secrets in env. | `plugins/air/lib/env.py` |
+| `drift-checks.yml` | CI job running `.air-checks.sh` (Checks A-I) on every PR/push to main, independent of the local pre-commit hook — closes the bypass gap for `--no-verify`, non-Claude commits, and GitHub-web edits. | `.github/workflows/drift-checks.yml` |

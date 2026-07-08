@@ -62,6 +62,10 @@ PR #219: medium #2 — `fetch_related_prs` sibling-file pagination described in 
 
 PR #241: low #4 — `dismiss_stale_air_verdicts` docstring's leading sentence, "The posting account's own prior reviews are auto-superseded by GitHub and left alone," reads as unconditional but is only true when `include_own=False`; the qualifying paragraph a few lines below does clarify the override, but a skim-reader could walk away with the stale claim.
 
+PR #244 (round 1): low #4 — `_PIN_REWRITE_MARKER`'s "Clears automatically once the fix appears in-diff" claim didn't hold for round-3+ carried findings, which computed `file_touched` via the old single-anchor check; softened to "Clears on a later review..." in round 2.
+
+PR #244 (round 3): medium #1 — `_referenced_file_touched`'s docstring claimed "Both sides are repo-root-relative full paths," but the prose-token extractor accepts any backtick'd path-shaped token with a `/` — the exact-match rewrite's own safety claim overstated its guarantee.
+
 ---
 
 ## VorobiovD — Flow routing gaps and symmetric-branch drift (older examples)
@@ -103,6 +107,12 @@ PR #219: low #3 — `[headless]` related-PRs status line wrote to `sys.stderr` w
 PR #220: low #2 — Step 2.5 jq filter in `review.md` used `.body|startswith("## Code Review")` without trailing `\n`, while `BOT_REVIEW_PREFIXES` (already imported) anchors with `\n` to reject lookalikes such as `## Code Reviewers Guide`.
 
 PR #224: low #4 — `_run_learn_sync` re-derived the review architecture by reading `os.environ.get("AIR_REVIEW_MODE", "")` directly instead of using the `review_arch` value already computed from `args.mode or os.environ...` in `run_review`; a caller passing `--mode messages-api` without also setting the env var silently mis-routed to the wrong learn path.
+
+PR #244 (round 2): new medium — `prompts.py`'s widened cross-FILE instruction was unscoped by round, but the deterministic backstop (`build_carry_forward_ledger`) only implemented the matching cross-file check for round 2, not round 3+ — prompt promised more than the code delivered for one round-tier, later closed in round 3 of the same PR. low #5 — `extract_finding_files` accepted any blob-anchor SHA when `base_sha` was empty, unlike its sibling `extract_fresh_finding_locations` which fails closed on the same input.
+
+PR #241: medium #2 — the terminal-state tuple checked for prior verdicts didn't include the new `"COMMENTED"` state.
+
+PR #243: medium #1 — `AIR_LEARN_CRON_LIVE` gated the wiki-backed learn branch identically to the store-backed branch, but the cron (`find_due_repos`) only enumerates store-backed repos — setting the flag on a wiki repo silently disabled learn there with no fallback and no warning.
 
 ---
 
@@ -205,3 +215,5 @@ PR #243: low #2/#3 — `managed/air-learn-cron.caller.yml.example` and `managed/
 PR #244: medium #3 — `managed/README.md`'s cross-region-exemption section described only the pre-v3 anchor-only behavior, silent on the new referenced-files union and the `_PIN_REWRITE_MARKER` annotation. New medium (round 3) — `CLAUDE.md`'s v3 bullet claimed round-3+ cross-file was still "a possible follow-up" after this PR shipped exactly that, made stale by the PR's own diff not touching CLAUDE.md.
 
 PR #247: medium #1 — trust-gate behavior (custom-script trust marker + secret-free env) not reflected in the pre-commit hook's own docstring, README's "Controls" section, or CLAUDE.md — all three still described the pre-PR unconditional-run model. low #8 — `managed/session_runner.py` comment referenced the old, now-superseded `anthropic>=0.93.0` pin.
+
+PR #248: low #2 — the same "no suffix on Blockers" pre-fix rationale left stale in the frozen-contract docs this PR's own regex change made factually false.
