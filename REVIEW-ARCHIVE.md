@@ -66,6 +66,12 @@ PR #244 (round 1): low #4 — `_PIN_REWRITE_MARKER`'s "Clears automatically once
 
 PR #244 (round 3): medium #1 — `_referenced_file_touched`'s docstring claimed "Both sides are repo-root-relative full paths," but the prose-token extractor accepts any backtick'd path-shaped token with a `/` — the exact-match rewrite's own safety claim overstated its guarantee.
 
+PR #248: medium #3 — the new suffix regex's own framing ("can never over-match") didn't fully hold — colon/paren/hyphen-glued lookalikes still slip through.
+
+PR #253: low #2 — PR narrative undercounted which test suites were previously un-collected, a minor claim/reality gap in the PR's own fix-scope accounting.
+
+PR #257: low #3 — the PR's own exec-bit rationale comment overstated what mattered for the invocation (`bash .air-checks.sh` doesn't need the script's own exec bit; only the internal `builtin-checks.sh` bit is load-bearing).
+
 ---
 
 ## VorobiovD — Flow routing gaps and symmetric-branch drift (older examples)
@@ -114,6 +120,12 @@ PR #241: medium #2 — the terminal-state tuple checked for prior verdicts didn'
 
 PR #243: medium #1 — `AIR_LEARN_CRON_LIVE` gated the wiki-backed learn branch identically to the store-backed branch, but the cron (`find_due_repos`) only enumerates store-backed repos — setting the flag on a wiki repo silently disabled learn there with no fallback and no warning.
 
+PR #241: blocker #1 — `AIR_NO_APPROVE` documented as a repo variable but never wired into `managed-review.yml`'s `env:` block — every other kill switch has one; this one didn't, so setup instructions silently did nothing.
+
+PR #244: medium #2 (round 1) — the cross-FILE `FIXED` fix updated `managed/prompts.py`'s verifier instructions but not the sibling `review.md` copy, still scoped to "elsewhere in the SAME file" — the CLI/managed pair drifted apart at the exact PR meant to close a symmetric gap.
+
+PR #256: blocker (round 2) — a carry-forward instruction reused the round-local restart-at-1 `#N` numbering for migrated findings, colliding with the persistent status-block numbering that also starts at `#1` — `pin_and_resurrect`'s `by_num` dict silently cross-wired two findings; fixed round 3 with `#M`-continues-after-`#N`.
+
 ---
 
 ## VorobiovD — Fragile inline enumerations and hardcoded counts in prompts (older examples)
@@ -131,6 +143,12 @@ PR #51: carry-forward emit text says "2+ consecutive rounds" coupling user-visib
 PR #187: `MODEL_ALIASES` dict defined byte-for-byte in `headless.py` independent of `managed/setup.py`; `SPECIALISTS` list an independent copy of `SPECIALIST_AGENTS`; blocker-lens gate hardcodes safety-critical subset as a string literal.
 
 PR #204: `_HAIKU_LABELS = {"git-history-reviewer"}` in `analyze_cache_ttl.py` hardcodes a tier snapshot — all other labels priced as Sonnet even though `code-reviewer`/`security-auditor` are temporarily on Sonnet and will revert to Opus when rate-limiting lifts, silently mispricing by 40–70% with no warning.
+
+PR #221: low #3 — `RESPOND_HINT` was defined once in `managed/review.py` as `_RESPOND_HINT` and duplicated inline in `plugins/air/lib/solo_prompt.py`; fixed by single-sourcing in `plugins/air/lib/verdict.py` and importing from both call sites.
+
+PR #241: nit #5 — the "No blockers found. Advisory mode (AIR_NO_APPROVE)..." verdict body text was hand-duplicated with minor wording drift across three call sites (`managed/headless.py`, `managed/review.py` ×2) even though the underlying decision is already single-sourced in `verdict.py`.
+
+PR #247: medium #4 — duplicated version-pin bounds across two files (`.air-checks.sh` and `builtin-checks.sh`), kept in sync only by comment discipline rather than a shared constant.
 
 ---
 
@@ -217,3 +235,9 @@ PR #244: medium #3 — `managed/README.md`'s cross-region-exemption section desc
 PR #247: medium #1 — trust-gate behavior (custom-script trust marker + secret-free env) not reflected in the pre-commit hook's own docstring, README's "Controls" section, or CLAUDE.md — all three still described the pre-PR unconditional-run model. low #8 — `managed/session_runner.py` comment referenced the old, now-superseded `anthropic>=0.93.0` pin.
 
 PR #248: low #2 — the same "no suffix on Blockers" pre-fix rationale left stale in the frozen-contract docs this PR's own regex change made factually false.
+
+PR #249: low #1 — `plugins/air/agents/review-verifier.md:102` still carried the pre-fix "gate matches `Blockers` exactly" rationale after three sibling copies were corrected by PR #248 — a fourth, functionally-identical copy missed by the sweep.
+
+PR #253: medium #3 — `docs/architecture.md`'s test-suite inventory omitted `test-gate-orphan.py` and mischaracterized `test-learn.py`/`test-parallel.py` as "pure, no API" — the exact PR fixing the CI collection gap left the doc describing it stale.
+
+PR #257: medium #1 — new `drift-checks.yml` workflow not added to `CLAUDE.md`/`docs/architecture.md`'s workflow-tree inventories, which were already stale (missing 3 other workflows) — this PR added a fourth undocumented workflow rather than closing the gap.
