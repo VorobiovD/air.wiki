@@ -72,6 +72,7 @@ air/
 ├── docs/
 │   ├── architecture.md                    # Architecture, decisions, roadmap
 │   ├── improvement-roadmap.md             # Master roadmap (single source of truth, post-PR #73 consolidation)
+│   ├── post-merge-smoke.md                # Post-merge deploy-verification runbook (no staging tier — every main merge deploys fleet-wide)
 │   └── legacy/                            # Superseded planning docs preserved with banners pointing to master roadmap
 │       ├── air-expansion-plan.md          # Three-phase team-rollout + original Cowork plan
 │       ├── architecture-review.md         # Early architecture concerns (most addressed in v1.7+)
@@ -168,7 +169,8 @@ air/
             ├── test_wiki_cap.py           # Pytest: byte-ceiling enforcement, safe trim ladder, fail-open + [cap][warn], idempotence, kill switch
             ├── test_env.py                # Pytest: env_int/env_float/env_bool byte-identical fallback + warn-once, report_env unknown-key detection
             ├── test_pre_commit_hook.py    # Pytest: hook security posture — secret-free script env, out-of-band trust gate, end-to-end untrusted-script-not-run proof
-            └── test_port_refactor_lens.py # Pytest: locks the code-reviewer §7 behavioral-diff lens text + its reach into the assembled solo prompt
+            ├── test_port_refactor_lens.py # Pytest: locks the code-reviewer §7 behavioral-diff lens text + its reach into the assembled solo prompt
+            └── test_self_referential_guard.py # Pytest: locks the #273 self-referential-PR guard in review-verifier.md into managed/headless/CLI/solo prompts (single-source reach)
 ```
 
 ## Services / Components
@@ -216,7 +218,7 @@ air/
 
 ## Test Locations
 
-- **Pytest (CI-run)**: `plugins/air/lib/tests/test_meta.py`, `test_meta_store.py`, `test_pattern_lifecycle.py`, `test_wiki_git.py`, `test_pr_conversation.py` (bot-self filtering, prompt-injection regression), `test_tool_exec.py` (30+ adversarial sandbox cases), `test_diff_hygiene.py` (stub decisions, byte-cap, lockfile, `_main()` CLI entry), `test_agent_md.py`, `test_wiki_cap.py` (byte-ceiling enforcement, safe trim ladder, fail-open, idempotence), `test_env.py` (tolerant parsing fallback/warn-once, unknown-key drift), `test_pre_commit_hook.py` (secret-free script env, trust gate, untrusted-script-not-run), `test_port_refactor_lens.py` (locks the code-reviewer §7 behavioral-diff lens text + its reach into the assembled solo prompt). Wired through `.github/workflows/air-lib-tests.yml`.
+- **Pytest (CI-run)**: `plugins/air/lib/tests/test_meta.py`, `test_meta_store.py`, `test_pattern_lifecycle.py`, `test_wiki_git.py`, `test_pr_conversation.py` (bot-self filtering, prompt-injection regression), `test_tool_exec.py` (30+ adversarial sandbox cases), `test_diff_hygiene.py` (stub decisions, byte-cap, lockfile, `_main()` CLI entry), `test_agent_md.py`, `test_wiki_cap.py` (byte-ceiling enforcement, safe trim ladder, fail-open, idempotence), `test_env.py` (tolerant parsing fallback/warn-once, unknown-key drift), `test_pre_commit_hook.py` (secret-free script env, trust gate, untrusted-script-not-run), `test_port_refactor_lens.py` (locks the code-reviewer §7 behavioral-diff lens text + its reach into the assembled solo prompt), `test_self_referential_guard.py` (locks the #273 self-referential-PR guard into every prompt assembly path). Wired through `.github/workflows/air-lib-tests.yml`.
 - **Pytest (CI-run, `managed/`)**: `managed-tests.yml` runs network-free managed suites on PRs touching `managed/**` or `plugins/air/lib/**`: `test-extract.py`, `test-ui-scope.py`, `test-promote-fastpath.py`, `test-render.py`, `test-reliability.py`, `test-verdict.py`, `test-cost-wins.py`, `test-precomp.py`, `test-multiagent.py`, `test-gate-orphan.py`, `test-diff-fallback.py`, `test-headless.py` (also covers origin-anchor, related-PRs, `AIR_NO_APPROVE`), `test-agent-md.py`, `test-agent-loop.py`, `test-learn-cron.py`, `test-learn-headless.py`, `test-memory-store-api.py` (Memories-API SDK-signature conformance + `order_by`/`depth`-removal regression). Requires `managed/requirements.txt` installed; Python 3.12. No live API calls. Collection driven by root `pyproject.toml` (`python_files = ["test_*.py", "test-*.py"]`) so a new hyphenated suite can't silently drop off CI.
 - **Manual smoke tests** (`managed/`): `test-session.py` (9-test API verification), `test-learn.py` (wiki round-trip), `test-parallel.py` (parallel sub-agent execution — also doubles as readiness probe for the `callable_agents` runtime). These make live API calls and require `AIR_BOT_TOKEN` / a live Anthropic endpoint — manual-run only.
 - **Dogfooding**: `air-review.yml` runs the managed reviewer on this repo's own PRs (gated on `review_requested` + `requested_reviewer.login == 'air-machine'` to keep cost predictable).
