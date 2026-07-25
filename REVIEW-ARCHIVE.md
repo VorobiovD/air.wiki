@@ -72,11 +72,19 @@ PR #253: low #2 — PR narrative undercounted which test suites were previously 
 
 PR #257: low #3 — the PR's own exec-bit rationale comment overstated what mattered for the invocation (`bash .air-checks.sh` doesn't need the script's own exec bit; only the internal `builtin-checks.sh` bit is load-bearing).
 
+PR #269: low #1 — the agent frontmatter still said Bash is "ONLY for git log, git blame" after the same PR's new gate added `git ls-files` to the required commands — the tool-scope claim in the same file no longer matched what the file instructs.
+
+PR #268 (round 2): the PR framing described the change as purely opt-in/env-gated while also silently altering a live, non-opt-in frontmatter-tier default in the same diff — the "opt-in" framing didn't cover the whole change.
+
+PR #258: low #2 — the cron-stagger fix's own narrative claimed to address the fleet-wide-collision failure mode, but only added a reminder comment; the literal collision-prone default value shipped unchanged.
+
 ---
 
 ## VorobiovD — Flow routing gaps and symmetric-branch drift (older examples)
 
 PR #155 (round 2): conflict-marker backstop absent from `salvage_review.py` verdict path — production `review.py` applies `has_conflict_markers` after `should_request_changes`; salvage never fetches the diff, so a PR with unresolved conflict markers but no model-flagged findings can receive APPROVE from the salvage path.
+
+PR #268 (round 2): `setup.py`'s explicit per-model-alias handling for `fable` had no matching branch in `headless.py`'s sibling model-resolution path — asymmetric handling between the two entry points for the same alias.
 
 PR #151: `lib/verdict.py --decide` applies only `should_request_changes()` (the shared severity-aware body gate) but not `has_conflict_markers(diff, diff_check_warnings)` — managed mode applies this additional deterministic gate; a PR with unresolved conflict markers but no blocker findings is approved by the CLI path while managed forces REQUEST_CHANGES. Same managed-only-fix shape as PR #51 carry-forward.
 
@@ -241,3 +249,9 @@ PR #249: low #1 — `plugins/air/agents/review-verifier.md:102` still carried th
 PR #253: medium #3 — `docs/architecture.md`'s test-suite inventory omitted `test-gate-orphan.py` and mischaracterized `test-learn.py`/`test-parallel.py` as "pure, no API" — the exact PR fixing the CI collection gap left the doc describing it stale.
 
 PR #257: medium #1 — new `drift-checks.yml` workflow not added to `CLAUDE.md`/`docs/architecture.md`'s workflow-tree inventories, which were already stale (missing 3 other workflows) — this PR added a fourth undocumented workflow rather than closing the gap.
+
+PR #269: two misses in one PR — a new cross-file gate sentence shipped with no drift-lock anchor (unlike this repo's own established `.air-checks.sh` convention for exactly this class of sentence), and a "If either command fails" comment left stale after the same PR expanded the guard to a 3-command block.
+
+PR #268: `_persona_model`'s docstring wasn't updated to describe the new env-override precedence it now participates in.
+
+PR #266: `managed/README.md`'s "Diff hygiene & cost caps" section (the section `CLAUDE.md` explicitly points readers to) didn't mention the new local-`git diff` fallback path, and `docs/architecture.md`'s test-suite inventory didn't list the new `test-diff-fallback.py` — both misses in the same PR that added the fallback.

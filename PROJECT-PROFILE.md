@@ -1,6 +1,6 @@
 # Project Profile — air
 
-Last updated: 2026-07-08, HEAD e3242f1
+Last updated: 2026-07-25, HEAD f31eaf5
 
 ## Overview
 
@@ -11,7 +11,7 @@ Last updated: 2026-07-08, HEAD e3242f1
 
 Both paths use the same agent prompts, push to the same wiki (or memory store, for store-backed repos), and read from the same `.air-meta.json` counter. Distributed via the Claude Code marketplace (`/plugin marketplace add VorobiovD/air` then `/plugin install air@air`); CI consumers reference the reusable workflow `VorobiovD/air/.github/workflows/managed-review.yml@main`.
 
-- **Version:** 1.46.1
+- **Version:** 1.49.1
 - **Author:** Dmytro Vorobiov
 - **Commands:** `/air:review` (PR review, self-review, re-review, respond, solo), `/air:learn` (wiki cleanup + KAIROS history regeneration)
 - **Platform:** GitHub only (GitLab experimental support removed)
@@ -53,6 +53,7 @@ air/
 ├── SECURITY.md
 ├── LICENSE
 ├── .air-checks.sh                         # Opt-in per-repo drift checks (consumed by hook)
+├── pyproject.toml                         # Pytest-only config: collects both test_*.py and test-*.py
 ├── .release-please-config.json            # release-please config (extra-files list)
 ├── .release-please-manifest.json
 ├── .github/
@@ -115,6 +116,7 @@ air/
 │   ├── test-headless.py                   # Tests for headless path: post-path signatures, exit-code propagation, frontmatter robustness, token non-leak; precomp/patterns feeding; re-review orchestration, ledger-pin, kill-switch; backfill verdict, at-head skip; origin-anchor chain, anti-spoof, compare-API error; related-PRs fetch
 │   ├── test-agent-loop.py                 # Tests for agent_loop.py turn cycle, cache-breakpoint rotation, max_turns cap
 │   ├── test-agent-md.py                   # Tests for agent_md frontmatter parser: delegation identity, parse behavior
+│   ├── test-memory-store-api.py           # Tests for memory_store.py: Memories-API SDK-signature conformance, order_by/depth-removal + directory-shaped path_prefix regression
 │   ├── prompts/
 │   │   └── learn-orchestrator.md          # Learn pipeline for cloud (single-agent flow)
 │   ├── README.md                          # Per-org setup, secrets, optional Codex
@@ -135,7 +137,7 @@ air/
     │   ├── review.md                      # Main 13-step pipeline (~1077 lines)
     │   ├── review-self.md                 # Self-review flow (--self / --full / --fix), extracted in v1.4
     │   ├── review-respond.md              # Respond flow (--respond), extracted in v1.4
-    │   ├── review-solo.md                 # Solo review flow (--solo / --gate), v1.30.0
+    │   ├── review-solo.md                 # Solo review flow (--solo / --gate), v1.30.0; runs Codex as a background cross-check by default since v1.49 (--no-codex opts out)
     │   └── learn.md                       # Wiki maintenance + KAIROS history (~477 lines)
     ├── hooks/                             # Pre-commit drift-check hook (v1.6.0+)
     │   ├── hooks.json                     # PreToolUse registration on Bash
@@ -165,7 +167,8 @@ air/
             ├── test_agent_md.py           # Pytest: frontmatter parsing, model/speed parsing, lru_cache behavior
             ├── test_wiki_cap.py           # Pytest: byte-ceiling enforcement, safe trim ladder, fail-open + [cap][warn], idempotence, kill switch
             ├── test_env.py                # Pytest: env_int/env_float/env_bool byte-identical fallback + warn-once, report_env unknown-key detection
-            └── test_pre_commit_hook.py    # Pytest: hook security posture — secret-free script env, out-of-band trust gate, end-to-end untrusted-script-not-run proof
+            ├── test_pre_commit_hook.py    # Pytest: hook security posture — secret-free script env, out-of-band trust gate, end-to-end untrusted-script-not-run proof
+            └── test_port_refactor_lens.py # Pytest: locks the code-reviewer §7 behavioral-diff lens text + its reach into the assembled solo prompt
 ```
 
 ## Services / Components
@@ -190,7 +193,7 @@ air/
 | Headless Learn | `managed/learn_headless.py` | MA-independent learn for store-backed repos: map/reduce of single-shot `messages.create` calls per curatable file, concurrent, deterministic sha256-preconditioned writes; size-floor, fidelity, and truncation guards protect the store |
 | Wiki Cap Enforcer | `plugins/air/lib/wiki_cap.py` | Deterministic per-file byte ceiling on wiki artifacts; safe class-aware trim ladder, fail-open with `[cap][warn]`; called by `render_store_to_wiki.py`, `learn.py`, and CLI `learn.md` |
 | Managed Setup | `managed/setup.py` | Creates/updates 5 specialist agents + air-coordinator + (conditional) air-solo-reviewer from the same prompts |
-| Memory Store | `managed/memory_store.py` | Per-repo Anthropic memory-store helpers (list/read/write memories); source of truth for store-backed repos |
+| Memory Store | `managed/memory_store.py` | Per-repo Anthropic memory-store helpers (list/read/write memories); source of truth for store-backed repos. `read_memory`/`write_memory` list the file's directory (`_dir_prefix`, directory-shaped `path_prefix`) and filter client-side — the Memories API dropped `order_by` and bounded `depth` server-side (PR #283) |
 | Pattern Writer | `managed/pattern_writer.py` | Deterministic per-review pattern updates to the memory store; replaces coordinator TURN 3 wiki bash on store-backed repos |
 | Store→Wiki Render | `managed/render_store_to_wiki.py` | Renders memory store → git wiki pages (REVIEW.md, GLOSSARY.md, etc.) deterministically; inverse of migrate |
 | Wiki→Store Migrate | `managed/migrate_wiki_to_store.py` | One-shot idempotent migration from git wiki to memory store; used when onboarding a repo to store-backed mode |
@@ -213,8 +216,8 @@ air/
 
 ## Test Locations
 
-- **Pytest (CI-run)**: `plugins/air/lib/tests/test_meta.py`, `test_meta_store.py`, `test_pattern_lifecycle.py`, `test_wiki_git.py`, `test_pr_conversation.py` (bot-self filtering, prompt-injection regression), `test_tool_exec.py` (30+ adversarial sandbox cases), `test_diff_hygiene.py` (stub decisions, byte-cap, lockfile, `_main()` CLI entry), `test_agent_md.py`, `test_wiki_cap.py` (byte-ceiling enforcement, safe trim ladder, fail-open, idempotence), `test_env.py` (tolerant parsing fallback/warn-once, unknown-key drift), `test_pre_commit_hook.py` (secret-free script env, trust gate, untrusted-script-not-run). Wired through `.github/workflows/air-lib-tests.yml`.
-- **Pytest (CI-run, `managed/`)**: `managed-tests.yml` runs network-free managed suites on PRs touching `managed/**` or `plugins/air/lib/**`: `test-extract.py`, `test-ui-scope.py`, `test-promote-fastpath.py`, `test-render.py`, `test-reliability.py`, `test-verdict.py`, `test-cost-wins.py`, `test-precomp.py`, `test-multiagent.py`, `test-gate-orphan.py`, `test-diff-fallback.py`, `test-headless.py` (also covers origin-anchor, related-PRs, `AIR_NO_APPROVE`), `test-agent-md.py`, `test-agent-loop.py`, `test-learn-cron.py`, `test-learn-headless.py`. Requires `managed/requirements.txt` installed; Python 3.12. No live API calls.
+- **Pytest (CI-run)**: `plugins/air/lib/tests/test_meta.py`, `test_meta_store.py`, `test_pattern_lifecycle.py`, `test_wiki_git.py`, `test_pr_conversation.py` (bot-self filtering, prompt-injection regression), `test_tool_exec.py` (30+ adversarial sandbox cases), `test_diff_hygiene.py` (stub decisions, byte-cap, lockfile, `_main()` CLI entry), `test_agent_md.py`, `test_wiki_cap.py` (byte-ceiling enforcement, safe trim ladder, fail-open, idempotence), `test_env.py` (tolerant parsing fallback/warn-once, unknown-key drift), `test_pre_commit_hook.py` (secret-free script env, trust gate, untrusted-script-not-run), `test_port_refactor_lens.py` (locks the code-reviewer §7 behavioral-diff lens text + its reach into the assembled solo prompt). Wired through `.github/workflows/air-lib-tests.yml`.
+- **Pytest (CI-run, `managed/`)**: `managed-tests.yml` runs network-free managed suites on PRs touching `managed/**` or `plugins/air/lib/**`: `test-extract.py`, `test-ui-scope.py`, `test-promote-fastpath.py`, `test-render.py`, `test-reliability.py`, `test-verdict.py`, `test-cost-wins.py`, `test-precomp.py`, `test-multiagent.py`, `test-gate-orphan.py`, `test-diff-fallback.py`, `test-headless.py` (also covers origin-anchor, related-PRs, `AIR_NO_APPROVE`), `test-agent-md.py`, `test-agent-loop.py`, `test-learn-cron.py`, `test-learn-headless.py`, `test-memory-store-api.py` (Memories-API SDK-signature conformance + `order_by`/`depth`-removal regression). Requires `managed/requirements.txt` installed; Python 3.12. No live API calls. Collection driven by root `pyproject.toml` (`python_files = ["test_*.py", "test-*.py"]`) so a new hyphenated suite can't silently drop off CI.
 - **Manual smoke tests** (`managed/`): `test-session.py` (9-test API verification), `test-learn.py` (wiki round-trip), `test-parallel.py` (parallel sub-agent execution — also doubles as readiness probe for the `callable_agents` runtime). These make live API calls and require `AIR_BOT_TOKEN` / a live Anthropic endpoint — manual-run only.
 - **Dogfooding**: `air-review.yml` runs the managed reviewer on this repo's own PRs (gated on `review_requested` + `requested_reviewer.login == 'air-machine'` to keep cost predictable).
 - **CI drift checks**: `drift-checks.yml` runs `.air-checks.sh` (Checks A-I) on every PR/push to main, independent of the local pre-commit hook — closes the bypass gap for `--no-verify`, non-Claude commits, and GitHub-web edits.
@@ -244,11 +247,12 @@ Plugin distribution: push to `main`. Marketplace consumers receive updates autom
 ## Manifest Files
 
 Present:
-- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.46.1)
+- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.49.1)
 - `.claude-plugin/marketplace.json` — marketplace listing
 - `plugins/air/hooks/hooks.json` — Claude Code hook registration
 - `.release-please-config.json`, `.release-please-manifest.json` — release-please state
 - `managed/requirements.txt` — managed-only Python deps (anthropic, requests)
+- `pyproject.toml` — pytest-only config (`python_files = ["test_*.py", "test-*.py"]`); no build system or packaging, exists solely so `pytest` auto-collects the hyphenated `managed/test-*.py` suites alongside the underscored `plugins/air/lib/tests/test_*.py` ones (PR #253 — a hand-listed CI suite silently dropped a file before this)
 - `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/*.md`
 
 Absent: `go.mod`, `package.json`, `Cargo.toml`, `composer.json`, `Makefile`, `Dockerfile`, `*.tf`, `template.yaml`, `samconfig.toml`, `buildspec.yml`. Top-level `requirements.txt` deliberately absent — `plugins/air/lib/` is stdlib-only by design so it can be invoked from CLI markdown without an install step.
