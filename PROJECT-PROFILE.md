@@ -1,6 +1,6 @@
 # Project Profile — air
 
-Last updated: 2026-07-25, HEAD f31eaf5
+Last updated: 2026-08-05, HEAD 25b600c
 
 ## Overview
 
@@ -11,7 +11,7 @@ Last updated: 2026-07-25, HEAD f31eaf5
 
 Both paths use the same agent prompts, push to the same wiki (or memory store, for store-backed repos), and read from the same `.air-meta.json` counter. Distributed via the Claude Code marketplace (`/plugin marketplace add VorobiovD/air` then `/plugin install air@air`); CI consumers reference the reusable workflow `VorobiovD/air/.github/workflows/managed-review.yml@main`.
 
-- **Version:** 1.49.1
+- **Version:** 1.50.0
 - **Author:** Dmytro Vorobiov
 - **Commands:** `/air:review` (PR review, self-review, re-review, respond, solo), `/air:learn` (wiki cleanup + KAIROS history regeneration)
 - **Platform:** GitHub only (GitLab experimental support removed)
@@ -118,6 +118,7 @@ air/
 │   ├── test-agent-loop.py                 # Tests for agent_loop.py turn cycle, cache-breakpoint rotation, max_turns cap
 │   ├── test-agent-md.py                   # Tests for agent_md frontmatter parser: delegation identity, parse behavior
 │   ├── test-memory-store-api.py           # Tests for memory_store.py: Memories-API SDK-signature conformance, order_by/depth-removal + directory-shaped path_prefix regression
+│   ├── test-pattern-writer.py             # Tests for pattern_writer.apply_review_to_store: case-tolerant author-path resolution, fidelity checks
 │   ├── prompts/
 │   │   └── learn-orchestrator.md          # Learn pipeline for cloud (single-agent flow)
 │   ├── README.md                          # Per-org setup, secrets, optional Codex
@@ -219,7 +220,7 @@ air/
 ## Test Locations
 
 - **Pytest (CI-run)**: `plugins/air/lib/tests/test_meta.py`, `test_meta_store.py`, `test_pattern_lifecycle.py`, `test_wiki_git.py`, `test_pr_conversation.py` (bot-self filtering, prompt-injection regression), `test_tool_exec.py` (30+ adversarial sandbox cases), `test_diff_hygiene.py` (stub decisions, byte-cap, lockfile, `_main()` CLI entry), `test_agent_md.py`, `test_wiki_cap.py` (byte-ceiling enforcement, safe trim ladder, fail-open, idempotence), `test_env.py` (tolerant parsing fallback/warn-once, unknown-key drift), `test_pre_commit_hook.py` (secret-free script env, trust gate, untrusted-script-not-run), `test_port_refactor_lens.py` (locks the code-reviewer §7 behavioral-diff lens text + its reach into the assembled solo prompt), `test_self_referential_guard.py` (locks the #273 self-referential-PR guard into every prompt assembly path). Wired through `.github/workflows/air-lib-tests.yml`.
-- **Pytest (CI-run, `managed/`)**: `managed-tests.yml` runs network-free managed suites on PRs touching `managed/**` or `plugins/air/lib/**`: `test-extract.py`, `test-ui-scope.py`, `test-promote-fastpath.py`, `test-render.py`, `test-reliability.py`, `test-verdict.py`, `test-cost-wins.py`, `test-precomp.py`, `test-multiagent.py`, `test-gate-orphan.py`, `test-diff-fallback.py`, `test-headless.py` (also covers origin-anchor, related-PRs, `AIR_NO_APPROVE`), `test-agent-md.py`, `test-agent-loop.py`, `test-learn-cron.py`, `test-learn-headless.py`, `test-memory-store-api.py` (Memories-API SDK-signature conformance + `order_by`/`depth`-removal regression). Requires `managed/requirements.txt` installed; Python 3.12. No live API calls. Collection driven by root `pyproject.toml` (`python_files = ["test_*.py", "test-*.py"]`) so a new hyphenated suite can't silently drop off CI.
+- **Pytest (CI-run, `managed/`)**: `managed-tests.yml` runs network-free managed suites on PRs touching `managed/**` or `plugins/air/lib/**`: `test-extract.py`, `test-ui-scope.py`, `test-promote-fastpath.py`, `test-render.py`, `test-reliability.py`, `test-verdict.py`, `test-cost-wins.py`, `test-precomp.py`, `test-multiagent.py`, `test-gate-orphan.py`, `test-diff-fallback.py`, `test-headless.py` (also covers origin-anchor, related-PRs, `AIR_NO_APPROVE`), `test-agent-md.py`, `test-agent-loop.py`, `test-learn-cron.py`, `test-learn-headless.py`, `test-memory-store-api.py` (Memories-API SDK-signature conformance + `order_by`/`depth`-removal regression), `test-pattern-writer.py` (case-tolerant author-path resolution, fidelity checks). Requires `managed/requirements.txt` installed; Python 3.12. No live API calls. Collection driven by root `pyproject.toml` (`python_files = ["test_*.py", "test-*.py"]`) so a new hyphenated suite can't silently drop off CI.
 - **Manual smoke tests** (`managed/`): `test-session.py` (9-test API verification), `test-learn.py` (wiki round-trip), `test-parallel.py` (parallel sub-agent execution — also doubles as readiness probe for the `callable_agents` runtime). These make live API calls and require `AIR_BOT_TOKEN` / a live Anthropic endpoint — manual-run only.
 - **Dogfooding**: `air-review.yml` runs the managed reviewer on this repo's own PRs (gated on `review_requested` + `requested_reviewer.login == 'air-machine'` to keep cost predictable).
 - **CI drift checks**: `drift-checks.yml` runs `.air-checks.sh` (Checks A-I) on every PR/push to main, independent of the local pre-commit hook — closes the bypass gap for `--no-verify`, non-Claude commits, and GitHub-web edits.
@@ -249,7 +250,7 @@ Plugin distribution: push to `main`. Marketplace consumers receive updates autom
 ## Manifest Files
 
 Present:
-- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.49.1)
+- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.50.0)
 - `.claude-plugin/marketplace.json` — marketplace listing
 - `plugins/air/hooks/hooks.json` — Claude Code hook registration
 - `.release-please-config.json`, `.release-please-manifest.json` — release-please state

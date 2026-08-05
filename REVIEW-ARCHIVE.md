@@ -78,6 +78,10 @@ PR #268 (round 2): the PR framing described the change as purely opt-in/env-gate
 
 PR #258: low #2 — the cron-stagger fix's own narrative claimed to address the fleet-wide-collision failure mode, but only added a reminder comment; the literal collision-prone default value shipped unchanged.
 
+PR #280 (round 2): a new lock-test's own comment claimed to assert "the four motivating failure classes" but only 3 of the lens's 5 sub-bullets were actually asserted — the test's docstring overstated its own coverage.
+
+PR #278: the PR body claimed the promote fast-path's gating `fetch_inter_diff` call was "unaffected" by the new `only_files` scoping; it in fact routes through the same re-review branch and now passes `only_files` too.
+
 ---
 
 ## VorobiovD — Flow routing gaps and symmetric-branch drift (older examples)
@@ -134,6 +138,10 @@ PR #244: medium #2 (round 1) — the cross-FILE `FIXED` fix updated `managed/pro
 
 PR #256: blocker (round 2) — a carry-forward instruction reused the round-local restart-at-1 `#N` numbering for migrated findings, colliding with the persistent status-block numbering that also starts at `#1` — `pin_and_resurrect`'s `by_num` dict silently cross-wired two findings; fixed round 3 with `#M`-continues-after-`#N`.
 
+PR #269 (round 2): the verifier's dedicated file-membership re-verification step was deleted when the new cross-file gate sentence was centralized in `review.md`, with no equivalent replacement — an existing symmetric safeguard removed instead of extended.
+
+PR #269 (round 1): the new `git ls-files`-based gate added a 6th read-capable specialist membership list but left `ui-copy-reviewer.md` out of it — the newest specialist wasn't threaded through the newest guard.
+
 ---
 
 ## VorobiovD — Fragile inline enumerations and hardcoded counts in prompts (older examples)
@@ -157,6 +165,14 @@ PR #221: low #3 — `RESPOND_HINT` was defined once in `managed/review.py` as `_
 PR #241: nit #5 — the "No blockers found. Advisory mode (AIR_NO_APPROVE)..." verdict body text was hand-duplicated with minor wording drift across three call sites (`managed/headless.py`, `managed/review.py` ×2) even though the underlying decision is already single-sourced in `verdict.py`.
 
 PR #247: medium #4 — duplicated version-pin bounds across two files (`.air-checks.sh` and `builtin-checks.sh`), kept in sync only by comment discipline rather than a shared constant.
+
+PR #268: `_OVERRIDE_ALIASES` in `agent_md.py` duplicates `MODEL_ALIASES` from `setup.py` with no compile-time link between the two tables — a new alias added to one silently doesn't apply to the other.
+
+PR #264 (round 1): the cross-account dismissal-reason debug log still hardcoded the literal string "cross-account gate-orphan" even on same-account dismissals, only fixed after `same_account` was computed once and threaded into both the GitHub-facing reason and the log label.
+
+PR #264 (round 1): the dismissal-reason wording baked in an assumption of exactly two possible dismissal sources, coupling prose to a fixed count that a third source would silently misdescribe.
+
+**Pattern archived** (10 consecutive clean reviews since #268, as of PR #298) — no recurrence found across the full window from #268 through #298 (9 intervening reviewed PRs, plus the streak already in progress at the prior pass).
 
 ---
 
@@ -255,3 +271,9 @@ PR #269: two misses in one PR — a new cross-file gate sentence shipped with no
 PR #268: `_persona_model`'s docstring wasn't updated to describe the new env-override precedence it now participates in.
 
 PR #266: `managed/README.md`'s "Diff hygiene & cost caps" section (the section `CLAUDE.md` explicitly points readers to) didn't mention the new local-`git diff` fallback path, and `docs/architecture.md`'s test-suite inventory didn't list the new `test-diff-fallback.py` — both misses in the same PR that added the fallback.
+
+PR #284: CLAUDE.md's "Headless mid-stream retry" section still described the pre-PR transport-only retry scope after this PR added 429/5xx/529 status-error retry and the new verifier visible-failure comment — persisted unfixed across all 4 review rounds.
+
+PR #281: the new `AIR_EMPTY_COMPLETION_RETRIES` knob wasn't added to CLAUDE.md's or `managed/README.md`'s headless-knobs enumeration alongside its sibling `AIR_STREAM_RETRY_*` vars.
+
+PR #280: the new §7 behavioral-diff lens in `code-reviewer.md` wasn't reflected in `docs/architecture.md`'s per-agent check inventory, nor was the new test file added to `docs/architecture.md`/wiki `PROJECT-PROFILE.md`'s test-suite listings.
