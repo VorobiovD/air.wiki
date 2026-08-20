@@ -6,6 +6,8 @@ Older per-PR narrative spilled from REVIEW.md author-pattern entries per the inl
 
 ## VorobiovD — Aspirational comments and inaccurate-claim prose (older examples)
 
+PR #284: `_RETRYABLE_STATUS`'s 408/409 inclusion directly contradicted the same PR's own docstring, comment, and PR-body claim that only a fixed transient set retries — 4 of 5 specialists converged independently.
+
 PR #190: inline comment in `managed/headless.py` read "hard deterministic guarantee — the gate can only get stricter, never un-gate" for the severity carry-forward / pin path; the code correctly hedges with `if ledger:` and "Empty ledger (fresh/kill-switch) ⇒ no-op" in the same block, but the comment dropped the qualification. Same shape as PR #158 ("HARD deterministic guarantee" for the same `pin_and_resurrect` function), now on the headless path.
 
 PR #189: `CLAUDE.md` "context parity (the 'pattern-blind' gap closed)" overstates the delivered scope — only P1 precomp+patterns parity was delivered; codex findings, re-review inter-diff, `<prior-review>` block, `pattern_writer` post-review updates, and `meta.py` learn-trigger calls are all listed as follow-ups. The headline claim "closing the pattern-blind gap" does not match "P1 parity" delivered.
@@ -177,6 +179,8 @@ PR #264 (round 1): the dismissal-reason wording baked in an assumption of exactl
 ---
 
 ## VorobiovD — Stale documentation references and metadata drift (older examples)
+
+PR #296: the new `AIR_VERIFIER_MAX_TOKENS` knob was registered in `KNOWN_AIR_VARS` (code correct) but never added to `managed/README.md`'s or `CLAUDE.md`'s headless-knobs enumeration alongside its siblings — the identical class flagged for `AIR_EMPTY_COMPLETION_RETRIES` in PR #281.
 
 PR #214: `agent_md.py` absent from both `CLAUDE.md` and `docs/architecture.md` lib/ inventories despite both files being touched in this PR for version/changelog reasons; the module docstring already uses the same "THE …" framing as listed sibling modules.
 

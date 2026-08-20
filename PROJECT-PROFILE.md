@@ -1,6 +1,6 @@
 # Project Profile — air
 
-Last updated: 2026-08-05, HEAD 25b600c
+Last updated: 2026-08-20, HEAD 2aaccc4
 
 ## Overview
 
@@ -33,7 +33,7 @@ No Go, TypeScript, Terraform, SAM, Docker, or compiled code. The Python in `plug
 - **Claude Code plugin system** — markdown-based agent definitions with YAML frontmatter; subagents launched via `Task` tool; hooks registered through `hooks.json` (PreToolUse on Bash for `pre-commit-drift.py`)
 - **Anthropic Managed Agents API** (`anthropic` Python SDK) — `managed/review.py` creates/lists/calls agents and streams sessions for the cloud reviewer; the multi-agent coordinator uses the `callable_agents` runtime under beta header `managed-agents-2026-04-01-research-preview`
 - **Experimental self-hosted agent loop** (`plugins/air/lib/agent_loop.py`, `tool_exec.py`) — messages-API-based review loop that runs specialist and verifier agents directly against the Anthropic messages API without the Managed Agents runtime. Includes a sandboxed tool executor with `DENY_GLOBS` for secrets and a realpath jail. Opt-in via `AIR_REVIEW_MODE=messages-api`.
-- **GitHub CLI (`gh`)** — all VCS API interactions (GitLab experimental support
+- **GitHub CLI (`gh`)** — all VCS API interactions (GitLab experimental support removed)
 - **GitHub Wiki** — pattern storage (REVIEW.md, REVIEW-HISTORY.md, PROJECT-PROFILE.md, GLOSSARY.md, ACCEPTED-PATTERNS.md, SEVERITY-CALIBRATION.md, plus `.air-meta.json` for the shared trigger counter)
 - **GitHub Actions** — `managed-review.yml` (reusable, consumed by other repos), `air-review.yml` (dogfood, gated on `review_requested` + `requested_reviewer.login == 'air-machine'`), `air-lib-tests.yml` (pytest CI for `plugins/air/lib/`), `release-please.yml` (automated tag + release on version bumps)
 - **release-please** — `googleapis/release-please-action` for automated version bumps and changelog generation; `extra-files` list defines the version-mirror set

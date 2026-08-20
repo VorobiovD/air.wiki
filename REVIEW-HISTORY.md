@@ -1,18 +1,18 @@
 # Review History — Auto-generated from PR Comments
 
-Last generated: 2026-08-05, HEAD 25b600c
-Most recent scan: 30 merged PRs (#262–298); incremental fetch limited to the 10 PRs newer than the prior scan's #285 ceiling (#287, #288, #289, #290, #292, #293, #295, #296, #297, #298) — 9 of 10 had `## Code Review` comments (#289 is a release-please PR); older PRs in the 30-window retain their prior-scan data.
-Cumulative analysis window: ~232 merged PRs (103 with review comments) — tables aggregate across history.
+Last generated: 2026-08-20, HEAD 2aaccc4
+Most recent scan: 30 merged PRs (#270–304); incremental fetch limited to the 6 PRs newer than the prior scan's #298 ceiling (#299, #300, #301, #302, #303, #304) — all 6 had `## Code Review` comments; older PRs in the 30-window retain their prior-scan data.
+Cumulative analysis window: ~238 merged PRs (109 with review comments) — tables aggregate across history.
 
 ## Finding Frequency
 
 | Finding pattern | Count | Last seen | PRs |
 |---|---|---|---|
-| Stale documentation / metadata after implementation changes | 154 | PR #298 | #298, #297, #296, #295, #293, #293, #292, #292, #290, #288, #287, #287, #284, #281, #281, #280, #280, #278, #274, #270, #269, #269, #268, #266, #266, #266, #265, #259, #258, #257, #253, #249, #248, #247, #247, #244, #244, #243, #243, #238, #234, #229, #224, #224, #220, #219, #218, #217, #215, #214, #214, #214, #209, #209, #209, #204, #204, #200, #200, #197, #190, #187, #156, #155, #154, #152, #150, #149, #148, #147, #146, #142, #136, #130, #126, #122, #117, #74, #70, #51, #41, #40, #39, #38, #36, #34, #33, #30, #28, #23, #22, #21, #20, #18, #14, #12, #11 |
-| Aspirational / inaccurate prose (cost claims, docstring promises, comments overstating guarantees, stale rationale, "never over-match"/"only ever" claims that still leave a gap, undocumented scope expansion, implementation gap vs. claimed scenario closure) | 97 | PR #297 | #297, #290, #290, #284, #280, #278, #269, #268, #268, #268, #258, #257, #253, #248, #244, #244, #241, #219, #218, #217, #217, #204, #204, #197, #197, #190, #189, #187, #158, #156, #155, #154, #153, #150, #149, #148, #147, #146, #143, #142, #136, #134, #130, #126, #124, #122, #117, #104, #74, #70, #51, #41, #40, #39, #38, #34, #30, #28, #22, #21, #20, #14 |
+| Stale documentation / metadata after implementation changes | 156 | PR #301 | #301, #301, #298, #297, #296, #295, #293, #293, #292, #292, #290, #288, #287, #287, #284, #281, #281, #280, #280, #278, #274, #270, #269, #269, #268, #266, #266, #266, #265, #259, #258, #257, #253, #249, #248, #247, #247, #244, #244, #243, #243, #238, #234, #229, #224, #224, #220, #219, #218, #217, #215, #214, #214, #214, #209, #209, #209, #204, #204, #200, #200, #197, #190, #187, #156, #155, #154, #152, #150, #149, #148, #147, #146, #142, #136, #130, #126, #122, #117, #74, #70, #51, #41, #40, #39, #38, #36, #34, #33, #30, #28, #23, #22, #21, #20, #18, #14, #12, #11 |
+| Aspirational / inaccurate prose (cost claims, docstring promises, comments overstating guarantees, stale rationale, "never over-match"/"only ever" claims that still leave a gap, undocumented scope expansion, implementation gap vs. claimed scenario closure) | 98 | PR #300 | #300, #297, #290, #290, #284, #280, #278, #269, #268, #268, #268, #258, #257, #253, #248, #244, #244, #241, #219, #218, #217, #217, #204, #204, #197, #197, #190, #189, #187, #158, #156, #155, #154, #153, #150, #149, #148, #147, #146, #143, #142, #136, #134, #130, #126, #124, #122, #117, #104, #74, #70, #51, #41, #40, #39, #38, #34, #30, #28, #22, #21, #20, #14 |
 | Symmetric-branch / flow-routing / bash↔Python path-parity / managed↔CLI parity gap | 90 | PR #298 | #298, #293, #293, #287, #278, #269, #269, #268, #256, #244, #244, #244, #243, #241, #241, #224, #220, #219, #218, #217, #187, #158, #156, #155, #151, #149, #148, #146, #143, #136, #130, #119, #117, #74, #70, #51, #40, #39, #38, #33, #28, #23, #22, #21, #20, #18, #14, #12, #11 |
 | Async lifecycle gap (gather error semantics, missing `wait_for`, signal/atexit cleanup, blocking call on event loop, `open_threads` decrement missing terminal events, non-idempotent POST retried on timeout, `create_task` lazy-start and loop never yielded during precomp, synchronous SDK client with no per-call timeout under a thread pool) | 53 | PR #224 | #224, #219, #190, #189, #187, #155, #152, #148, #147, #143, #117, #41, #40, #38, #27, #23, #14 |
-| Hardcoded counts / pinned strings / shared regex, string constant, or version-pin bound duplicated across files | 57 | PR #295 | #295, #283, #268, #264, #264, #247, #241, #221, #220, #218, #204, #187, #158, #156, #155, #152, #151, #148, #146, #142, #130, #51, #41, #40, #39, #38, #36, #28, #27, #23, #22, #21, #20, #14, #12 |
+| Hardcoded counts / pinned strings / shared regex, string constant, or version-pin bound duplicated across files | 58 | PR #303 | #303, #295, #283, #268, #264, #264, #247, #241, #221, #220, #218, #204, #187, #158, #156, #155, #152, #151, #148, #146, #142, #130, #51, #41, #40, #39, #38, #36, #28, #27, #23, #22, #21, #20, #14, #12 |
 | Test coverage gap (race not covered, new helper without unit test, looser-than-necessary assertion, store-read branch untested, integration paths untested, new lib module without dedicated test file, log/telemetry line exercised but never asserted, new trust-boundary widening untested; recurring shape: component-tested, integration/wiring-untested) | 48 | PR #298 | #298, #297, #296, #293, #293, #284, #283, #280, #278, #268, #264, #264, #259, #259, #253, #248, #247, #245, #244, #244, #243, #235, #234, #218, #217, #214, #209, #204, #190, #187, #156, #155, #152, #148, #147, #143, #136, #134, #130, #126, #119, #117, #40, #39 |
 | Untrusted input not escaped / not bounded / spoofable control-plane comment / new injection vector (PR diff / tool output in XML wrapper tag; regex-completeness gaps in a tag-defang mechanism; unauthenticated comment-selector trusted for gate-determining content) | 28 | PR #298 | #298, #269, #264, #256, #256, #245, #245, #245, #245, #245, #218, #187, #158, #148, #126, #41, #40, #28, #23 |
 | API failure collapsed into "no data" with no operator signal (5xx / 404 / rate-limit / mid-pagination errors / truncation-silenced, fail-open debug path, wrong cursor style, headless exits 0 on failure) | 27 | PR #296 | #296, #295, #268, #268, #265, #218, #187, #155, #154, #152, #148, #143, #126, #119, #40, #39, #38, #30, #28, #20, #14 |
@@ -42,14 +42,14 @@ Cumulative analysis window: ~232 merged PRs (103 with review comments) — table
 
 | File/directory | Findings | PRs touching |
 |---|---|---|
-| `managed/review.py` | 174 | #298, #293, #278, #268, #241, #224, #221, #218, #158, #156, #155, #151, #150, #149, #148, #147, #146, #143, #142, #130, #126, #117, #51, #41, #40, #39, #38, #33, #30, #28, #27, #23, #20, #14 |
-| `managed/headless.py` | 93 | #297, #296, #293, #284, #278, #268, #259, #245, #241, #219, #209, #204, #200, #190, #189, #187 |
-| `plugins/air/commands/review.md` | 78 | #278, #270, #269, #268, #264, #256, #255, #248, #244, #220, #217, #215, #158, #156, #151, #130, #51, #40, #39, #33, #30, #22, #21, #20, #18, #12, #11, #8 |
+| `managed/review.py` | 176 | #300, #300, #298, #293, #278, #268, #241, #224, #221, #218, #158, #156, #155, #151, #150, #149, #148, #147, #146, #143, #142, #130, #126, #117, #51, #41, #40, #39, #38, #33, #30, #28, #27, #23, #20, #14 |
+| `managed/headless.py` | 96 | #300, #300, #300, #297, #296, #293, #284, #278, #268, #259, #245, #241, #219, #209, #204, #200, #190, #189, #187 |
+| `plugins/air/commands/review.md` | 79 | #300, #278, #270, #269, #268, #264, #256, #255, #248, #244, #220, #217, #215, #158, #156, #151, #130, #51, #40, #39, #33, #30, #22, #21, #20, #18, #12, #11, #8 |
 | `managed/github_client.py` | 39 | #278, #266, #264, #241, #219, #217, #152, #146, #143, #130 |
 | `managed/README.md` | 46 | #292, #281, #278, #266, #265, #244, #243, #238, #234, #229, #224, #219, #209, #204, #200, #190, #155, #154, #150, #149, #148, #147, #146, #130, #41, #40, #38, #30, #28, #27, #21, #20, #14 |
 | `managed/setup.py` | 36 | #268, #156, #152, #151, #148, #130, #74, #41, #23, #20, #14 |
 | `docs/architecture.md` | 45 | #298, #280, #280, #266, #257, #253, #224, #218, #214, #190, #156, #152, #148, #130, #70, #41, #40, #38, #36, #34, #33, #30, #23, #22, #21, #20 |
-| `CLAUDE.md` | 45 | #298, #293, #293, #292, #284, #281, #278, #274, #268, #267, #257, #248, #247, #244, #220, #218, #217, #214, #209, #209, #204, #189, #187, #156, #152, #150, #146, #41, #40, #39, #36, #34, #22, #21, #20, #18, #14 |
+| `CLAUDE.md` | 47 | #301, #301, #298, #293, #293, #292, #284, #281, #278, #274, #268, #267, #257, #248, #247, #244, #220, #218, #217, #214, #209, #209, #204, #189, #187, #156, #152, #150, #146, #41, #40, #39, #36, #34, #22, #21, #20, #18, #14 |
 | `.air-checks.sh` | 13 | #264, #249, #248, #247, #151, #40, #39, #22 |
 | `.github/workflows/managed-review.yml` | 30 | #265, #247, #241, #190, #150, #148, #143, #122, #51, #41, #38, #36, #33, #30, #23, #14 |
 | `plugins/air/agents/code-reviewer.md` | 12 | #280, #280, #269, #70 |
@@ -61,9 +61,9 @@ Cumulative analysis window: ~232 merged PRs (103 with review comments) — table
 | `managed/test-gate-orphan.py` | 1 | #264 |
 | `docs/post-merge-smoke.md` | 1 | #258 |
 | `managed/air-learn-cron.caller.yml.example` | 2 | #274 |
-| `managed/learn_headless.py` | 10 | #298, #292, #229, #224 |
-| `plugins/air/lib/agent_loop.py` | 29 | #290, #290, #284, #284, #281, #245, #238, #235, #234, #204, #187, #189 |
-| `plugins/air/lib/verdict.py` | 35 | #293, #293, #244, #249, #248, #241, #221, #220, #218, #217, #197 |
+| `managed/learn_headless.py` | 11 | #301, #298, #292, #229, #224 |
+| `plugins/air/lib/agent_loop.py` | 30 | #301, #290, #290, #284, #284, #281, #245, #238, #235, #234, #204, #187, #189 |
+| `plugins/air/lib/verdict.py` | 41 | #303, #303, #303, #300, #300, #300, #293, #293, #244, #249, #248, #241, #221, #220, #218, #217, #197 |
 | `plugins/air/lib/tool_exec.py` | 18 | #187, #189 |
 | `managed/salvage_review.py` | 9 | #221, #155 |
 | `managed/session_runner.py` | 17 | #297, #247, #155, #154, #153, #152, #148, #143 |
@@ -79,7 +79,7 @@ Cumulative analysis window: ~232 merged PRs (103 with review comments) — table
 | `plugins/air/lib/tests/test_port_refactor_lens.py` | 2 | #280 |
 | `managed/test-multiagent.py` | 7 | #297, #152, #148 |
 | `managed/test-headless.py` | 15 | #296, #220, #218, #200, #190, #189, #187 |
-| `managed/test-agent-loop.py` | 9 | #290, #290, #284, #245, #235, #234 |
+| `managed/test-agent-loop.py` | 10 | #301, #290, #290, #284, #245, #235, #234 |
 | `managed/learn_cron.py` | 1 | #243 |
 | `plugins/air/lib/diff_hygiene.py` | 4 | #278, #217 |
 | `plugins/air/commands/learn.md` | 19 | #256, #39, #22, #21, #11 |
@@ -102,7 +102,7 @@ Cumulative analysis window: ~232 merged PRs (103 with review comments) — table
 | `managed/test-precomp.py` | 4 | #155, #147 |
 | `plugins/air/hooks/pre-commit-drift.py` | 7 | #247, #39, #22 |
 | `plugins/air/hooks/builtin-checks.sh` | 7 | #247, #36, #34, #23, #22 |
-| `managed/test-verdict.py` | 3 | #293, #249, #248 |
+| `managed/test-verdict.py` | 4 | #303, #293, #249, #248 |
 | `pyproject.toml` | 1 | #253 |
 | `.github/workflows/managed-tests.yml` | 1 | #253 |
 | `.github/workflows/drift-checks.yml` | 3 | #257 |
@@ -116,12 +116,18 @@ Cumulative analysis window: ~232 merged PRs (103 with review comments) — table
 
 | Author | Total findings | Blockers | Clean PRs | PRs reviewed | Most common pattern |
 |---|---|---|---|---|---|
-| VorobiovD | 868 | 30 | 4 | 103 | Stale documentation / metadata sync |
+| VorobiovD | 893 | 30 | 5 | 109 | Stale documentation / metadata sync |
 
 ## Timeline
 
 | PR | Date | Title | Author | Findings | Blockers | Iterations |
 |---|---|---|---|---|---|---|
+| #304 | 2026-08-18 | docs(learn): record that AIR_LEARN_BATCH is cron-only by design | VorobiovD | 0 | 0 | 1 |
+| #303 | 2026-08-13 | fix(pin): stop the banner contradicting its own carry-forward ledger | VorobiovD | 6 | 0 | 2 |
+| #302 | 2026-08-12 | fix(rereview): find a prior review across rotated bot accounts | VorobiovD | 2 | 0 | 1 |
+| #301 | 2026-08-12 | fix(agent-loop): retry a MID-STREAM overload, not just one at request init | VorobiovD | 7 | 0 | 5 |
+| #300 | 2026-08-11 | fix(gate): stop a floored exposure reading as "No blockers" + CHANGES_REQUESTED | VorobiovD | 8 | 0 | 5 |
+| #299 | 2026-08-05 | fix(learn): unfreeze author-file curation and populate the bot-login allowlist | VorobiovD | 4 | 0 | 1 |
 | #298 | 2026-08-04 | fix(learn): create author pattern files — nothing ever created the first one | VorobiovD | 7 | 1 | 3 |
 | #297 | 2026-08-04 | fix(caps): close the rest of the max_tokens audit + meta pagination guards | VorobiovD | 3 | 1 | 2 |
 | #296 | 2026-08-04 | fix(headless): give the verifier its own output budget (16K truncated a real review) | VorobiovD | 7 | 0 | 1 |
@@ -139,32 +145,29 @@ Cumulative analysis window: ~232 merged PRs (103 with review comments) — table
 | #275 | 2026-07-15 | docs: fix stale secrets: inherit reference in learn-cron boundary note | VorobiovD | 0 | 0 | 1 |
 | #274 | 2026-07-15 | chore(learn-cron): harden caller stub — explicit secret forwarding + permissions | VorobiovD | 3 | 0 | 1 |
 | #270 | 2026-07-15 | feat(review): Codex in --solo + Mongoose index-readiness check + #269 nits | VorobiovD | 7 | 0 | 2 |
-| #269 | 2026-07-15 | fix(review): surface untracked working-tree files in CLI PR Context (hermes#31 FP) — CLI-scoped, personas untouched | VorobiovD | 7 | 0 | 2 |
-| #268 | 2026-07-15 | feat(models): per-session/client model override (AIR_MODEL_*) + fix managed inherit bug | VorobiovD | 10 | 0 | 2 |
-| #267 | 2026-07-14 | fix(gate-orphan): generic dismissal reason (no tool name / gate mechanics on the PR) | VorobiovD | 1 | 0 | 1 |
-| #266 | 2026-07-13 | fix(diff): local git-diff fallback for oversized PRs (>300 files) | VorobiovD | 8 | 0 | 2 |
-| #265 | 2026-07-13 | chore(ci): log the resolved Codex model in each review run | VorobiovD | 3 | 0 | 1 |
 
-PRs in the analysis window with **no review comments** (chore / release / ci / docs passes that bypassed review, or fix PRs that merged without a review round): #289, #285, #282, #279, #277, #272, #271, #262.
+PRs in the analysis window with **no review comments** (chore / release / ci / docs passes that bypassed review, or fix PRs that merged without a review round): #289, #285, #282, #279, #277, #272, #271.
 
 ## Reconciliation
 
 Cross-checked Author Trends "Clean PRs" against REVIEW.md author-pattern counters.
 
-Current window (#287–#298, 9 reviewed): no new 0-finding PR this window — cumulative clean-PR count holds at 4 (prior scan: #275, #263, #254, #222). 2 new blockers this window (#297, #298) — lifetime total rises 28→30. All four previously-active author patterns had a status change and their REVIEW.md counters/PR-ref windows/inline examples were bumped accordingly: `Aspirational comments and inaccurate-claim prose` 81→84 (new: #290, #297), `Flow routing gaps and symmetric-branch drift` 68→72 (new: #287, #293×2, #298), `Stale documentation references and metadata drift` 112→123 (new: #287×2, #288, #290, #292×2, #293×2, #295, #296, #297, #298). `Fragile inline enumerations and hardcoded counts in prompts` had no new occurrence this window (the ninth consecutive clean streak from the prior scan continued through all 9 newly-reviewed PRs) — its clean counter crossed `ARCHIVE_AT=10` after the very first of these (#287), so the entry is now tagged `(archived)` at `last 10 PRs: 10 clean` (frozen at the archive trigger point, matching the frozen-counter precedent set by `Self-review author mismatch`). `Self-review author mismatch` (archived): no finding this window, unchanged at 66 clean. Per-pattern clean-PR counters for the three still-active matched patterns reset to 0 except Aspirational, whose last occurrence was #297 — the one subsequent reviewed PR (#298) was clean for it, so it resets to `last 1 PRs: 1 clean`.
+Current window (#299–#304, 6 reviewed): 1 new 0-finding PR this window (#304) — cumulative clean-PR count rises 4→5 (prior scan: #298 window had none; earlier: #275, #263, #254, #222). No new blockers this window — lifetime total holds at 30. Three previously-active author patterns had a status change and their REVIEW.md counters/PR-ref windows/inline examples were bumped accordingly: `Aspirational comments and inaccurate-claim prose` 84→85 (new: #300), `Stale documentation references and metadata drift` 123→125 (new: #301×2). `Flow routing gaps and symmetric-branch drift` had no new occurrence this window — its clean-PR streak extended 0→6 across all 6 newly-reviewed PRs, crossing the `DECLINE_AT=5` threshold after the 5th (#303); the entry is now tagged `(declining)` at `last 6 PRs: 6 clean`. `Fragile inline enumerations and hardcoded counts in prompts` (archived) and `Self-review author mismatch` (archived): no finding this window, counters frozen at their archive-trigger values per the frozen-counter precedent. Per-pattern clean-PR counters reset to 0 on the window's occurrence PR and recount forward: Aspirational last occurrence #300 → `last 4 PRs: 4 clean` (#301–#304 clean); Stale documentation last occurrence #301 → `last 3 PRs: 3 clean` (#302–#304 clean).
 
-**Notable findings this window (newest 5 PRs with reviews):**
+**Notable findings this window (all 6 reviewed PRs):**
 
-PR #298 (fix(learn): create author pattern files): 3 rounds, 1 blocker (round 1 only). The bootstrap/case-sensitivity fix itself is well-tested, but the new author-file **seed** step called `fetch_recent_review_bodies` with no `bot_login`, so any GitHub user's comment starting with `## Code Review` would be accepted as legitimate review history and permanently seed a create-only, later-trusted pattern file — fixed round 2 by threading the resolved bot identity through both fetch sites. A same-round medium (fix scoped only to the opt-in headless learn path, the default `full`-architecture managed `learn.py` retains the bootstrap gap) and a doc gap (`docs/architecture.md` missed while `CLAUDE.md`/`managed/README.md` were updated) both persisted unfixed through all 3 rounds as non-blocking.
+PR #304 (docs(learn): record that AIR_LEARN_BATCH is cron-only by design): 0 findings, 0 blockers, 1 round — fully clean, docs-only.
 
-PR #297 (fix(caps): close the rest of the max_tokens audit): 2 rounds, 1 blocker (round 1 only, fixed round 2). Removing `max_tokens` from `TERMINAL_SUCCESS` was meant to fail closed on a truncated verifier turn, but the only raise path was gated on empty captured output — the realistic case (substantial partial text already captured) fell through unchanged from pre-PR behavior; fixed round 2 with an explicit `truncated` flag independent of `not output`, backed by 3 new regression tests including the exact partial-text scenario.
+PR #303 (fix(pin): stop the banner contradicting its own carry-forward ledger): 2 rounds, 0 blockers. Two mediums in round 1 — `DEFERRED→NOT FIXED` pin rewrites weren't counted toward the reconciliation-note trigger (only the `FIXED→NOT FIXED` marker was), and a missing-status-section splice could land resurrected findings ahead of the banner, silently skipping the note in the worst case — both genuinely fixed round 2 (direct rewrite-count tracking; reconcile-before-splice ordering), plus a `_locate_banner_block` extraction that closed a third near-duplicate of the banner-location logic (this repo's tracked "single source of truth for pinned strings/regexes" shape, PR #20/#28/#39/#40/#41/#51/#303).
 
-PR #296 (fix(headless): give the verifier its own output budget): 7 findings, 0 blockers, 1 round. The verifier-budget fix itself is correct and well-tested, but the PR quietly bundled a second, undescribed fix (`meta.py` directory-shaped `path_prefix`) whose own new cross-module parity test never actually runs in CI (the module it imports needs the `anthropic` SDK, which the CI job that collects it doesn't install) — the exact class of drift this bundled fix exists to close could recur silently with a fully green pipeline.
+PR #302 (fix(rereview): find a prior review across rotated bot accounts): 1 round, 0 blockers, 2 nits only — clean bug fix widening `find_prior_review`'s author filter to an allowlist across all 4 call sites, with a dedicated wiring-guard test making a future "library fixed, caller forgotten" regression land loudly.
 
-PR #295 (fix(meta): directory-shaped path_prefix): 7 findings, 0 blockers, 1 round. Correct root-cause fix for the API's directory-shape constraint on `path_prefix`, with a genuine security improvement (the author login no longer reaches the query string at all); the fix newly makes a pre-existing, previously-unreachable pagination gap in the same two call sites practically reachable (an author beyond the API's first listing page would now be silently misreported as new).
+PR #301 (fix(agent-loop): retry a MID-STREAM overload, not just one at request init): 5 rounds, 0 blockers. The core mid-stream-200 retry fix and the clamp-then-jitter backoff correction are both verified correct by hand; the same PR's own diff twice made a `CLAUDE.md`/`GLOSSARY.md` doc paragraph stale (the retryable-set enumeration, then the jitter-direction wording after a later round's formula fix) — two occurrences of this author's highest-volume flagged pattern within one PR.
 
-PR #293 (feat(gate): explain a gating verdict in its own banner): 2 independent fresh-review rounds against evolving commits, 0 blockers. `append_gate_note`'s gate-safety invariant (never changes what the deterministic gate parses) is genuinely verified by dedicated tests in both rounds; the persistent gap in both rounds is that the CLI's `/air:review` never gets the new gate-note explanation — wired into `headless.py` and `review.py` but not into `verdict.py`'s `--normalize-banner` dispatch or `review.md` Step 12.
+PR #300 (fix(gate): stop a floored exposure reading as "No blockers" + CHANGES_REQUESTED): 5 rounds, 0 blockers. Both real production gaps (managed-path `reason` discard, CLI never calling `append_gate_note`) were genuinely closed round 2; round 3 surfaced a fresh instance of the author's own "aspirational comment" pattern — a new "Single-sourced" claim on the conflict-gate reason held only by an accidental singular/plural substring coincidence for one of the two callers, with no test exercising the real string.
 
-**Blocker count:** 2 new blockers this window (9 reviewed PRs, 10 in window total), both fixed by the next round within the same PR. Lifetime total: 30 (up from 28).
+PR #299 (fix(learn): unfreeze author-file curation and populate the bot-login allowlist): 1 round, 0 blockers, 4 findings (all strengths/no gating issues) — clean, well-tested fix for the frozen size-floor and the `AIR_PAT_MAP`/`AIR_BOT_LOGINS` CI-forwarding gap, with lockstep doc updates despite touching this author's highest-volume pattern's usual blast radius.
 
-**Observations:** The zero-blocker streak broke this window after roughly 25 consecutive clean PRs (since PR #256, the prior 3-blocker PR): #297 and #298 each opened with 1 blocker, and both were fixed by the very next review round within the same PR — the gate itself held (no blocker ever reached merge), but it's the first live blocker in ~7 weeks of history. Both blockers share a shape: a fix's own inline comment or PR-body claim ("surfaces as `SpecialistSessionError` so the caller decides," "any GitHub user... intentional") overstated what the code actually did, only caught by a specialist re-deriving the claim against source rather than trusting it — reinforcing Aspirational/inaccurate-claim prose as the pattern to watch closest for gate-relevant (not just doc-quality) impact going forward. The "component-tested, integration-untested" shape (flagged as recurring in the prior two scans) continued: PR #293's `append_gate_note` wiring was flagged as integration-untested in both of its rounds, and PR #296's new cross-module parity test was confirmed to never actually run in CI — a new sub-shape (a regression test that looks like coverage but is silently skipped) worth watching if it recurs. A second operational quirk continues: PR #293 (2 rounds) again shows independent FRESH `## Code Review` passes against evolving commits with no `(Re-review)` chaining, so the same unwired CLI gate-note gap was flagged twice rather than tracked once to resolution — the same shape noted for PR #280/#284 in the prior scan.
+**Blocker count:** 0 new blockers this window (6 reviewed PRs, 6 in window total) — the zero-blocker streak (started after #298) continues through 6 more PRs. Lifetime total: 30 (unchanged).
+
+**Observations:** This window continues the post-#298 zero-blocker streak (now 6 consecutive PRs, all reviewed clean of gating findings), reinforcing the prior scan's read that the two round-1 blockers in #297/#298 were an isolated blip rather than a regression in the gate's effectiveness. The "aspirational comment overstates what code guarantees" shape kept recurring at medium/low severity rather than blocker this window (#300's single-sourcing claim, #301's stale retry-set doc, #303's third near-duplicate banner-location copy) — none gating, but all three are fresh instances of this author's top two flagged patterns landing in the same handful of PRs, worth watching if the trend concentrates further. PR #300 and PR #301 both ran the full 5-round carry-forward/deferred-nit cycle to resolution, showing the carry-forward machinery itself (tested explicitly in #303) continuing to hold up under real multi-round use without a single mis-gate.
