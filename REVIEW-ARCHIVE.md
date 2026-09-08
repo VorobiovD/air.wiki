@@ -180,6 +180,10 @@ PR #264 (round 1): the dismissal-reason wording baked in an assumption of exactl
 
 ## VorobiovD — Stale documentation references and metadata drift (older examples)
 
+PR #298: the new author-file-seeding mechanism (`seed_missing_author_files`, `AIR_LEARN_SEED_*` knobs) was documented in `CLAUDE.md` and `managed/README.md` but `docs/architecture.md`'s lib/env-var inventory — explicitly named in this pattern's own highest-blast-radius list — was left untouched.
+
+PR #297: a new "Output budget for the GATING lenses" comment was left directly above `_VERIFIER_MAX_TOKENS` instead of `_BLOCKER_LENS_MAX_TOKENS`, the constant it actually describes — inserted between two existing comment blocks without moving either to match.
+
 PR #296: the new `AIR_VERIFIER_MAX_TOKENS` knob was registered in `KNOWN_AIR_VARS` (code correct) but never added to `managed/README.md`'s or `CLAUDE.md`'s headless-knobs enumeration alongside its siblings — the identical class flagged for `AIR_EMPTY_COMPLETION_RETRIES` in PR #281.
 
 PR #214: `agent_md.py` absent from both `CLAUDE.md` and `docs/architecture.md` lib/ inventories despite both files being touched in this PR for version/changelog reasons; the module docstring already uses the same "THE …" framing as listed sibling modules.

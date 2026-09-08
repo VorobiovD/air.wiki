@@ -1,6 +1,6 @@
 # Project Glossary — Domain Terms
 
-Last updated: 2026-08-20, HEAD 2aaccc4
+Last updated: 2026-09-08, HEAD 826083e
 
 | Term | Definition | Context |
 |---|---|---|

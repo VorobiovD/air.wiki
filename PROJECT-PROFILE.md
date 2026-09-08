@@ -1,6 +1,6 @@
 # Project Profile — air
 
-Last updated: 2026-08-20, HEAD 2aaccc4
+Last updated: 2026-09-08, HEAD 826083e
 
 ## Overview
 
@@ -125,7 +125,7 @@ air/
 │   └── requirements.txt                   # anthropic>=0.93.0, requests>=2.28.0
 └── plugins/air/                           # CLI PLUGIN (Claude Code marketplace)
     ├── .claude-plugin/
-    │   └── plugin.json                    # Manifest (version source of truth — 1.46.0)
+    │   └── plugin.json                    # Manifest (version source of truth — 1.50.0)
     ├── README.md                          # Mirrors root README — drift-checked
     ├── agents/                            # 7 prompts (5 specialists + verifier + coordinator); solo prompt assembled programmatically in setup.py
     │   ├── code-reviewer.md               # Bugs, logic, design, comment compliance (model: sonnet — temporarily, PR #169; revert to opus+speed:fast when Opus tier un-rate-limited)
