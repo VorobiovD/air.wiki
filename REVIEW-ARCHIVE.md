@@ -144,6 +144,12 @@ PR #269 (round 2): the verifier's dedicated file-membership re-verification step
 
 PR #269 (round 1): the new `git ls-files`-based gate added a 6th read-capable specialist membership list but left `ui-copy-reviewer.md` out of it — the newest specialist wasn't threaded through the newest guard.
 
+PR #298: the author-file-seeding fix shipped only into the opt-in `messages-api` headless learn path; every store-backed repo on the default `full` architecture still runs the session-based `managed/learn.py`, whose orchestrator prompt has no create-a-missing-file step — the same "managed-only fix, other path unchanged" shape, headless-vs-full instead of managed-vs-CLI.
+
+PR #293: `append_gate_note`'s self-explaining gate banner was wired into `headless.py` and `review.py` but never into the CLI's `--normalize-banner` dispatch branch in `verdict.py` or `review.md` Step 12 — flagged identically in two separate fresh-review rounds against evolving commits, still unwired in both.
+
+PR #278: the identical `[diff] re-review scoped to {N} PR file(s)` log line goes to stdout in `review.py` but `sys.stderr` in `headless.py` — a symmetry drift between two call sites added in the same commit.
+
 ---
 
 ## VorobiovD — Fragile inline enumerations and hardcoded counts in prompts (older examples)
@@ -285,3 +291,25 @@ PR #284: CLAUDE.md's "Headless mid-stream retry" section still described the pre
 PR #281: the new `AIR_EMPTY_COMPLETION_RETRIES` knob wasn't added to CLAUDE.md's or `managed/README.md`'s headless-knobs enumeration alongside its sibling `AIR_STREAM_RETRY_*` vars.
 
 PR #280: the new §7 behavioral-diff lens in `code-reviewer.md` wasn't reflected in `docs/architecture.md`'s per-agent check inventory, nor was the new test file added to `docs/architecture.md`/wiki `PROJECT-PROFILE.md`'s test-suite listings.
+
+## Common Findings — Untrusted input escaping (older examples)
+
+Cap conversation entries (default 100, newest kept) and emit a `<conv-truncated total="N" shown="K"/>` marker when capped (PR #28, PR #40). Codex output gets the same shape on the managed path — escape + length cap before the `<codex-findings>` interpolation (PR #41). (Superseded detail: the `_WRAPPER_TAG_RE` regex is tolerant of whitespace after `<`; the PR #187 `.replace()` version cited in an earlier pass was never shipped — PR #245 is the actual fix.)
+
+## Common Findings — API-failure surfacing (older examples)
+
+**Signal-token channels**: when a signal token (e.g. `AIR_WIKI_PUSH_FAILED`) is emitted inside a bash tool call, verify the channel the orchestrator reads actually captures bash `tool_result` events — `coordinator_out` built only from `agent.message` text blocks left the detection as dead code while wiki failures silently swallowed (PR #41).
+
+## Common Findings — Async lifecycle / SSE-REST (older examples)
+
+`return_exceptions=True` outside of `gather` is a no-op. `fetch_bot_login` must join the existing three-way `asyncio.gather` rather than block the event loop on a synchronous `requests.get`. SSE-only error handling shipped on a fresh REST-lag wave will silently leak orphan sessions.
+
+## Service-Specific — managed/ coordinator (older examples)
+
+`tools:` frontmatter currently declares `bash, read, grep, glob`; `read`/`grep`/`glob` support workspace-handoff file operations and the runtime-guard validation added in PR #168 ("fail loud when run outside the managed runtime"); the coordinator regurgitation fix (PR #59) is now enforced by the strict 3-turn protocol + RUNTIME GUARD instruction rather than tool denial alone — adding broad-scope tools back has the same regurgitation risk if the instruction boundary is breached.
+
+## VorobiovD — Ledger/pin trust-widening logic under-verifies evidence before crediting FIXED (older examples)
+
+PR #305: `_referenced_file_touched`'s bare-basename uniqueness check asked only "is exactly one *touched* file named X", with no check that X is the finding's own anchor — a same-named file elsewhere could falsely credit a hallucinated FIXED — reverted to exact full-path matching only.
+
+---

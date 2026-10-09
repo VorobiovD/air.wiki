@@ -1,6 +1,6 @@
 # Project Profile — air
 
-Last updated: 2026-09-08, HEAD 826083e
+Last updated: 2026-10-09, HEAD d923817
 
 ## Overview
 
@@ -11,7 +11,7 @@ Last updated: 2026-09-08, HEAD 826083e
 
 Both paths use the same agent prompts, push to the same wiki (or memory store, for store-backed repos), and read from the same `.air-meta.json` counter. Distributed via the Claude Code marketplace (`/plugin marketplace add VorobiovD/air` then `/plugin install air@air`); CI consumers reference the reusable workflow `VorobiovD/air/.github/workflows/managed-review.yml@main`.
 
-- **Version:** 1.50.0
+- **Version:** 1.51.0
 - **Author:** Dmytro Vorobiov
 - **Commands:** `/air:review` (PR review, self-review, re-review, respond, solo), `/air:learn` (wiki cleanup + KAIROS history regeneration)
 - **Platform:** GitHub only (GitLab experimental support removed)
@@ -125,7 +125,7 @@ air/
 │   └── requirements.txt                   # anthropic>=0.93.0, requests>=2.28.0
 └── plugins/air/                           # CLI PLUGIN (Claude Code marketplace)
     ├── .claude-plugin/
-    │   └── plugin.json                    # Manifest (version source of truth — 1.50.0)
+    │   └── plugin.json                    # Manifest (version source of truth — 1.51.0)
     ├── README.md                          # Mirrors root README — drift-checked
     ├── agents/                            # 7 prompts (5 specialists + verifier + coordinator); solo prompt assembled programmatically in setup.py
     │   ├── code-reviewer.md               # Bugs, logic, design, comment compliance (model: sonnet — temporarily, PR #169; revert to opus+speed:fast when Opus tier un-rate-limited)
@@ -184,7 +184,7 @@ air/
 | CLI Solo Review | `plugins/air/commands/review-solo.md` | `--solo` / `--gate` modes — single Fable agent with six lenses, advisory-first; `--gate` enables blocking verdict |
 | CLI Learn | `plugins/air/commands/learn.md` | Wiki cleanup + KAIROS history + counter reset |
 | Managed Driver | `managed/review.py` (re-exports from submodules) | Upstream prep (PR fetch, state gates, build context, codex Pattern B) + single coordinator session (or solo/headless session if `AIR_REVIEW_MODE` set) + post comment + verdict; signal/atexit cleanup; SSE/REST event-stream race recovery; billing-aware structured fallback |
-| Headless Driver | `managed/headless.py` | Experimental `messages-api` mode: self-hosted specialist + verifier loop without Managed Agents API. Runs specialists in parallel via `asyncio.gather`, then verifier via `asyncio.to_thread`. Fail-closed gates: missing blocker-lens, diff-truncated, anti-decoy raw-output. Dispatched from `review.py` when `AIR_REVIEW_MODE=messages-api`. P1: precomp + pattern staging. P2: same-PR re-review mode + learning write-back. Kill-switches: `AIR_HEADLESS_PATTERNS`, `AIR_LEDGER_PIN`. (PR #187+) |
+| Headless Driver | `managed/headless.py` | Experimental `messages-api` mode: self-hosted specialist + verifier loop without Managed Agents API. Runs specialists in parallel via `asyncio.gather`, then verifier via `asyncio.to_thread`. Fail-closed gates: missing blocker-lens, diff-truncated, anti-decoy raw-output. Dispatched from `review.py` when `AIR_REVIEW_MODE=messages-api`. P1: precomp + pattern staging. P2: same-PR re-review mode + learning write-back. Conversation-only re-review (default ON): a re-request at an already-reviewed head with new developer comments and no code delta runs a verifier-only re-adjudication of prior findings against the comments (`AIR_REREVIEW_ON_COMMENTS=0` to disable). Kill-switches: `AIR_HEADLESS_PATTERNS`, `AIR_LEDGER_PIN`. (PR #187+, PR #308) |
 | Agent Loop | `plugins/air/lib/agent_loop.py` | Self-hosted messages-API agent loop: manages turn cycle, tool dispatch via `tool_exec.py`, cache-breakpoint rotation, max_turns cap. Shared by `headless.py` for both specialist and verifier calls. |
 | Tool Executor | `plugins/air/lib/tool_exec.py` | Sandboxed tool executor for messages-api mode: Read, Grep, Glob (DENY_GLOBS + realpath jail), Bash (git-only: allowlisted verbs, `_GIT_DENY_FLAG_RE`, path-arg screen, pathspec magic/wildcard guard, `--no-index` blocked). Tool output wrapped in `<untrusted-tool-output>` with tag-escape via `agent_loop._defang_control_tags` (regex-based, PR #245). |
 | GitHub Client | `managed/github_client.py` | All GitHub API I/O: `_gh_request` (retry + timeout), `_github_paginate`, `fetch_pr_diff`, `fetch_inter_diff`, `apply_diff_hygiene`, `submit_review_verdict`, `build_conversation_block`. Extracted from `review.py` in PR #142. Oversized PRs (>300 files) that hit GitHub's per-page file-list truncation fall back to a local `git diff` rescue fetch. |
@@ -250,7 +250,7 @@ Plugin distribution: push to `main`. Marketplace consumers receive updates autom
 ## Manifest Files
 
 Present:
-- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.50.0)
+- `plugins/air/.claude-plugin/plugin.json` — version source of truth (1.51.0)
 - `.claude-plugin/marketplace.json` — marketplace listing
 - `plugins/air/hooks/hooks.json` — Claude Code hook registration
 - `.release-please-config.json`, `.release-please-manifest.json` — release-please state
